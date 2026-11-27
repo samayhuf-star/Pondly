@@ -52,6 +52,11 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
             <Switch accessibilityLabel="Reminders" value={state.remindersOn} onValueChange={toggle} />
           </View>
           <Text style={{ color: C.sub, fontWeight: '600' }}>Goal today: {goalToday.toLocaleString()} ml</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontWeight: '800', fontSize: 17, color: C.ink }}>Tips and updates</Text>
+            <Switch accessibilityLabel="Tips and updates" value={state.pushTips} onValueChange={(v) => update({ pushTips: v })} />
+          </View>
+          <Text style={{ color: C.sub, fontSize: 12 }}>Occasional hydration tips from Pondly, sent with OneSignal. Off by default.</Text>
         </View>
         <View style={card}>
           <Text style={{ fontWeight: '800', fontSize: 17, color: C.ink }}>Pondly Pro</Text>

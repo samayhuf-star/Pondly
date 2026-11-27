@@ -15,6 +15,7 @@ export interface State {
   activePip: string;
   bestStreak: number;
   remindersOn: boolean;
+  pushTips: boolean; // OneSignal consent for tips and updates
   circleCode: string;
   circleToken: string;
   displayName: string;
@@ -28,6 +29,7 @@ const initial: State = {
   activePip: 'pip',
   bestStreak: 0,
   remindersOn: false,
+  pushTips: false,
   circleCode: '',
   circleToken: '',
   displayName: '',

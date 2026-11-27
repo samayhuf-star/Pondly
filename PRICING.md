@@ -1,10 +1,13 @@
-# Pricing (decision of 17 Nov 2026)
+# Pricing (standard plans, 27 Nov 2026; replaces the weekly-only note of 17 Nov)
 
-One plan for the app: **weekly subscription, $1.99 per week, 7-day free trial** (new subscribers).
-Applies to every app except Klenzer. Monthly, yearly and lifetime plans are retired from the paywall.
+RevenueCat entitlement `pro`, offering `default`, shown by the RevenueCat paywall (end of onboarding and Settings).
 
-## Store and RevenueCat setup to match
-- App Store Connect: auto-renewing subscription `pondly_pro_weekly`, duration 1 week, price $1.99 (US tier), introductory offer = free trial, 1 week, all territories.
-- Google Play (where the app ships there): matching base plan, weekly, $1.99, free-trial offer of 7 days. The app is a free download with the subscription inside it (Play does not allow a trial on an upfront-paid app).
-- RevenueCat: entitlement `pro` attached to the weekly product; `default` offering has one WEEKLY package; paywall copy reads "7 days free, then $1.99/week".
-- Remove old monthly / yearly / lifetime packages from the offering. Do not delete the old products if anyone already bought them; they stay recognised.
+| Package | App Store product | Price | Trial |
+|---|---|---|---|
+| `$rc_weekly` | `pondly_pro_weekly` (auto-renew, 1 week) | $2.99 | 7 days free |
+| `$rc_monthly` | `pondly_pro_monthly` (auto-renew, 1 month) | $5.99 | 7 days free |
+| `$rc_annual` | `pondly_pro_annual` (auto-renew, 1 year) | $29.99 | 7 days free |
+| `$rc_lifetime` | `pondly_pro_lifetime` (non-consumable) | $39.99 | none |
+
+Keys come from the EAS environment (`EXPO_PUBLIC_RC_IOS_KEY`, `EXPO_PUBLIC_ONESIGNAL_APP_ID`), never from source.
+Products and the offering are set up in App Store Connect and RevenueCat; the app reads whatever the offering holds.

@@ -5,10 +5,12 @@
   },
   "build": {
     "preview": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "environment": "preview"
     },
     "production": {
-      "autoIncrement": false
+      "autoIncrement": false,
+      "environment": "production"
     }
   },
   "submit": {
