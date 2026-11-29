@@ -1,4 +1,4 @@
-import { baseGoalMl, forecastGoal, reminderTimes, reminderCountFor, currentStreak, dayKey, unlockedPips, totalMl } from './hydration';
+import { kgToLb, lbToKg, baseGoalMl, forecastGoal, reminderTimes, reminderCountFor, currentStreak, dayKey, unlockedPips, totalMl } from './hydration';
 
 describe('baseGoalMl', () => {
   it('uses 33 ml per kg rounded to 50', () => {
@@ -10,6 +10,14 @@ describe('baseGoalMl', () => {
   it('clamps extremes', () => {
     expect(baseGoalMl({ weightKg: 20, activity: 'low' })).toBe(1500);
     expect(baseGoalMl({ weightKg: 200, activity: 'high' })).toBe(4500);
+  });
+  it('adds the hot-climate bonus', () => {
+    expect(baseGoalMl({ weightKg: 70, activity: 'low', hotClimate: true })).toBe(2700);
+    expect(baseGoalMl({ weightKg: 70, activity: 'low', hotClimate: false })).toBe(2300);
+  });
+  it('converts pounds and kilograms', () => {
+    expect(kgToLb(70)).toBe(154);
+    expect(lbToKg(154)).toBe(70);
   });
 });
 

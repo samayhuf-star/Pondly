@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { C } from '../ui/theme';
 import { useStore } from '../store';
 import { disableReminders, enableReminders } from '../reminders';
+import { linkPushIdentity, setPushConsent } from '../push';
 import { openCustomerCenter, restore, showPaywall } from '../purchases';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 
@@ -14,6 +15,7 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
   const p = state.profile;
 
   const toggle = async (on: boolean) => {
+    void setPushConsent(on).then(() => { if (on) void linkPushIdentity(state.circleToken); });
     if (on) {
       const ok = await enableReminders(p.wakeHour, p.sleepHour, goalToday);
       if (!ok) { Alert.alert('Notifications are blocked', 'Turn them on for Pondly in iOS Settings.', [{ text: 'Open Settings', onPress: () => Linking.openSettings() }, { text: 'OK' }]); return; }
@@ -59,7 +61,7 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
           {!pro && <Button label="See Pro options" onPress={upgrade} />}
           {pro && <Button label="Manage subscription" onPress={openCustomerCenter} />}
           <Button label="Restore Purchases" kind="soft" onPress={doRestore} />
-          <Text style={{ color: C.sub, fontSize: 12, lineHeight: 17 }}>Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown on the Pro screen until you cancel. Cancel any time in your Apple ID subscription settings, at least 24 hours before the period ends. See the Terms of Use and Privacy Policy below.</Text>
+          <Text style={{ color: C.sub, fontSize: 12, lineHeight: 17 }}>Weekly, monthly and yearly Pondly Pro plans start with a 7-day free trial, then renew automatically at the price shown on the Pro screen until you cancel. Cancel any time in your Apple ID subscription settings, at least 24 hours before the period ends. Lifetime is a one-time purchase with no trial and no renewal. See the Terms of Use and Privacy Policy below.</Text>
         </View>
         <View style={card}>
           <Button label="Privacy Policy" kind="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} />

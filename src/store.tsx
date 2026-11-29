@@ -17,12 +17,13 @@ export interface State {
   remindersOn: boolean;
   circleCode: string;
   circleToken: string;
-  displayName: string;
+  displayName: string; // first name from onboarding, also used in Circles
+  companionId: string; // personality animal from onboarding; Pip is the default and the app icon
 }
 
 const initial: State = {
   onboarded: false,
-  profile: { weightKg: 65, activity: 'moderate' as Activity, wakeHour: 7, sleepHour: 23 },
+  profile: { weightKg: 65, activity: 'moderate' as Activity, wakeHour: 7, sleepHour: 23, weightUnit: 'kg', hotClimate: false, cupMl: 250 },
   log: {},
   goals: {},
   activePip: 'pip',
@@ -31,6 +32,7 @@ const initial: State = {
   circleCode: '',
   circleToken: '',
   displayName: '',
+  companionId: 'pip',
 };
 
 interface Ctx {
@@ -69,7 +71,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         if (raw) {
           try {
-            setState({ ...initial, ...JSON.parse(raw) });
+            const saved = JSON.parse(raw);
+            setState({ ...initial, ...saved, profile: { ...initial.profile, ...(saved?.profile ?? {}) } });
           } catch {
             // Corrupt data: keep a copy of it before anything can overwrite it, then start fresh.
             await AsyncStorage.setItem(BACKUP_KEY, raw);
