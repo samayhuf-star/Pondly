@@ -48,7 +48,13 @@
           "color": "#0F6FBF"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production"
+        }
+      ]
     ],
     "owner": "krosz",
     "extra": {
