@@ -1,7 +1,10 @@
-// OneSignal push for hydration nudges and occasional Pondly news. Consent is required before
-// OneSignal sends or collects anything: the user opts in on the onboarding "Get reminders?" screen
-// (or later in Settings), and the choice is stored locally. Default is off. If the app id is not
-// set for this build (empty or PENDING) every call is a safe no-op.
+// OneSignal push for hydration nudges, Circle nudges and occasional Pondly news.
+// Consent is required before OneSignal sends or collects anything: the user opts
+// in on the onboarding "Get reminders?" screen (or later in Settings). Default is off.
+// If the app id is not set (empty or PENDING) every call is a safe no-op.
+//
+// Circle targeting: after consent, we OneSignal.login(circleToken) so the Circles
+// API can send a push to that device by External ID = the per-device circle token.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { OneSignal } from 'react-native-onesignal';
 
@@ -41,4 +44,27 @@ export async function setPushConsent(given: boolean): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/**
+ * Bind this device to the Circles token so the server can target it with
+ * include_aliases.external_id. Safe to call often; no-ops without consent or an id.
+ */
+export async function linkPushIdentity(externalId: string | undefined | null): Promise<void> {
+  const token = (externalId ?? '').trim();
+  if (!token) return;
+  try {
+    if (!(await getPushConsent())) return;
+    if (!started) await initPush();
+    if (!started) return;
+    await OneSignal.login(token);
+    OneSignal.User.addTags({ pondly_circle: '1' });
+  } catch {
+    // ignore
+  }
+}
+
+export async function unlinkPushIdentity(): Promise<void> {
+  if (!started) return;
+  try { await OneSignal.logout(); } catch { /* ignore */ }
 }

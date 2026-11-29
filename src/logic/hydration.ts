@@ -1,3 +1,5 @@
+import type { Alcohol, Caffeine, Climate, Exercise, Nature, WaterNow, WorkType } from './companion';
+
 export type Activity = 'low' | 'moderate' | 'high';
 
 export interface Profile {
@@ -8,6 +10,14 @@ export interface Profile {
   weightUnit?: WeightUnit; // display only; weight is always stored in kg
   hotClimate?: boolean; // lives somewhere hot or sweats a lot
   cupMl?: number; // preferred glass / bottle size for the quick-add button
+  // Onboarding quiz answers, recorded so the pond buddy pick can be explained and revisited.
+  nature?: Nature;
+  work?: WorkType;
+  waterNow?: WaterNow;
+  alcohol?: Alcohol;
+  caffeine?: Caffeine;
+  exercise?: Exercise;
+  climate?: Climate;
 }
 
 export type WeightUnit = 'kg' | 'lb';

@@ -18,6 +18,7 @@ export interface State {
   circleCode: string;
   circleToken: string;
   displayName: string; // first name from onboarding, also used in Circles
+  companionId: string; // personality animal from onboarding; Pip is the default and the app icon
 }
 
 const initial: State = {
@@ -31,6 +32,7 @@ const initial: State = {
   circleCode: '',
   circleToken: '',
   displayName: '',
+  companionId: 'pip',
 };
 
 interface Ctx {

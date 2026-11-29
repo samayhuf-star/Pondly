@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { C } from '../ui/theme';
 import { useStore } from '../store';
 import { disableReminders, enableReminders } from '../reminders';
-import { setPushConsent } from '../push';
+import { linkPushIdentity, setPushConsent } from '../push';
 import { openCustomerCenter, restore, showPaywall } from '../purchases';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 
@@ -15,7 +15,7 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
   const p = state.profile;
 
   const toggle = async (on: boolean) => {
-    void setPushConsent(on);
+    void setPushConsent(on).then(() => { if (on) void linkPushIdentity(state.circleToken); });
     if (on) {
       const ok = await enableReminders(p.wakeHour, p.sleepHour, goalToday);
       if (!ok) { Alert.alert('Notifications are blocked', 'Turn them on for Pondly in iOS Settings.', [{ text: 'Open Settings', onPress: () => Linking.openSettings() }, { text: 'OK' }]); return; }

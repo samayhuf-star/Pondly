@@ -6,7 +6,8 @@ import { Pip } from '../ui/Pip';
 import { Pond } from '../ui/Pond';
 import { Button } from '../ui/Button';
 import { C } from '../ui/theme';
-import { PIPS, totalMl } from '../logic/hydration';
+import { totalMl } from '../logic/hydration';
+import { pondBuddy } from '../logic/buddy';
 import { STAGES, moodFor, pipLine } from '../logic/vitality';
 import { useStore } from '../store';
 
@@ -29,9 +30,10 @@ export function Home({ onSettings }: { onSettings: () => void }) {
   const ml = totalMl(entries);
   const progress = ml / goalToday;
   const done = ml >= goalToday;
-  const pip = PIPS.find((p) => p.id === state.activePip) ?? PIPS[0];
+  // The onboarding personality animal lives in the pond (Pip by default).
+  const buddy = pondBuddy(state.companionId, state.activePip);
   const mood = moodFor({ ml, goalMl: goalToday, now, wakeHour: state.profile.wakeHour, sleepHour: state.profile.sleepHour, lastSipT: entries.length ? entries[entries.length - 1].t : undefined });
-  const line = pipLine(pip.name, vitality, mood, goalToday - ml);
+  const line = pipLine(buddy.name, vitality, mood, goalToday - ml);
   const stageIdx = STAGES.findIndex((st) => st.id === vitality.stage.id);
 
   return (
@@ -49,7 +51,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
         <Text accessibilityRole="header" style={{ alignSelf: 'stretch', fontSize: 26, fontWeight: '800', color: C.ink }}>{greeting(now, firstName)}</Text>
 
         <Pond progress={progress} size={330}>
-          <Pip def={pip} size={310} vitality={vitality.value} mood={mood} live sipKey={entries.length} />
+          <Pip companion={buddy} size={310} vitality={vitality.value} mood={mood} live sipKey={entries.length} />
         </Pond>
 
         <View style={{ alignItems: 'center' }}>
@@ -57,7 +59,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
           <Text style={{ fontSize: 16, fontWeight: '700', color: C.sub }}>{`of ${goalToday.toLocaleString()} ml today`}</Text>
         </View>
 
-        <View accessible accessibilityLabel={`${pip.name} is ${vitality.stage.label}, ${vitality.value} out of 100. ${line.title}. ${line.hint}`} style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 10 }}>
+        <View accessible accessibilityLabel={`${buddy.name} is ${vitality.stage.label}, ${vitality.value} out of 100. ${line.title}. ${line.hint}`} style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{line.title}</Text>
             <Text style={{ fontSize: 14, fontWeight: '800', color: vitality.yesterdayDelta < 0 || stageIdx <= 1 ? '#D2506E' : C.mint }}>{vitality.stage.label}</Text>

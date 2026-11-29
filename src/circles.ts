@@ -7,8 +7,10 @@ export interface CircleView {
   code: string;
   name: string;
   me: string;
-  members: { id: string; name: string; pct: number; nudgedByMe: boolean }[];
+  members: { id: string; name: string; pct: number; nudgedByMe: boolean; lastNudgedAt?: string | null }[];
   nudgedBy: string[];
+  /** Recent nudges sent to me (newest first), for the in-app feed. */
+  nudges?: { from: string; at: string }[];
 }
 
 export function newToken(): string {
