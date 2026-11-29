@@ -12,11 +12,20 @@ import { useStore } from '../store';
 
 const AMOUNTS = [150, 250, 350, 500];
 
+function greeting(now: Date, name: string): string {
+  const h = now.getHours();
+  const part = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return name ? `${part}, ${name}` : part;
+}
+
 export function Home({ onSettings }: { onSettings: () => void }) {
   const { state, todayKey, goalToday, streak, vitality, addWater, undoLast } = useStore();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const entries = state.log[todayKey] ?? [];
+  const cup = state.profile.cupMl ?? 250;
+  const firstName = state.displayName.trim().split(/\s+/)[0] ?? '';
+  const amounts = Array.from(new Set([cup, ...AMOUNTS])).sort((a, b) => a - b).slice(0, 5);
   const ml = totalMl(entries);
   const progress = ml / goalToday;
   const done = ml >= goalToday;
@@ -36,6 +45,8 @@ export function Home({ onSettings }: { onSettings: () => void }) {
             <Text style={{ fontWeight: '800', color: C.blue }}>Settings</Text>
           </Pressable>
         </View>
+
+        <Text accessibilityRole="header" style={{ alignSelf: 'stretch', fontSize: 26, fontWeight: '800', color: C.ink }}>{greeting(now, firstName)}</Text>
 
         <Pond progress={progress} size={330}>
           <Pip def={pip} size={310} vitality={vitality.value} mood={mood} live sipKey={entries.length} />
@@ -60,8 +71,8 @@ export function Home({ onSettings }: { onSettings: () => void }) {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-          {AMOUNTS.map((a) => (
-            <Button key={a} label={`+${a}`} kind="soft" onPress={() => addWater(a)} style={{ flex: 1, paddingHorizontal: 4 }} />
+          {amounts.map((a) => (
+            <Button key={a} label={`+${a}`} kind={a === cup ? 'primary' : 'soft'} onPress={() => addWater(a)} style={{ flex: 1, paddingHorizontal: 4 }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
