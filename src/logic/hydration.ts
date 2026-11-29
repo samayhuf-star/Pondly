@@ -5,13 +5,25 @@ export interface Profile {
   activity: Activity;
   wakeHour: number; // 0-23
   sleepHour: number; // 0-23
+  weightUnit?: WeightUnit; // display only; weight is always stored in kg
+  hotClimate?: boolean; // lives somewhere hot or sweats a lot
+  cupMl?: number; // preferred glass / bottle size for the quick-add button
 }
 
-const ACTIVITY_BONUS: Record<Activity, number> = { low: 0, moderate: 300, high: 600 };
+export type WeightUnit = 'kg' | 'lb';
+export const KG_PER_LB = 0.45359237;
+export const kgToLb = (kg: number) => Math.round(kg / KG_PER_LB);
+export const lbToKg = (lb: number) => Math.round(lb * KG_PER_LB);
 
-/** Base daily goal in ml: 33 ml per kg plus an activity bonus, rounded to 50, clamped 1500-4500. */
-export function baseGoalMl(p: Pick<Profile, 'weightKg' | 'activity'>): number {
-  const raw = p.weightKg * 33 + ACTIVITY_BONUS[p.activity];
+const ACTIVITY_BONUS: Record<Activity, number> = { low: 0, moderate: 300, high: 600 };
+export const HOT_CLIMATE_BONUS_ML = 400;
+
+/**
+ * Base daily goal in ml: 33 ml per kg plus an activity bonus (and a hot-climate bonus when set),
+ * rounded to 50, clamped 1500-4500.
+ */
+export function baseGoalMl(p: Pick<Profile, 'weightKg' | 'activity'> & Partial<Pick<Profile, 'hotClimate'>>): number {
+  const raw = p.weightKg * 33 + ACTIVITY_BONUS[p.activity] + (p.hotClimate ? HOT_CLIMATE_BONUS_ML : 0);
   return clamp(roundTo(raw, 50), 1500, 4500);
 }
 
