@@ -18,6 +18,14 @@ export interface State {
   circleCode: string;
   circleToken: string;
   displayName: string;
+  buddyName: string;
+  personality: string;
+  mainGoal: string;
+  otherGoals: string[];
+  drinks: string[];
+  remindStyle: string;
+  shares: string;
+  glassesNow: number;
 }
 
 const initial: State = {
@@ -31,6 +39,14 @@ const initial: State = {
   circleCode: '',
   circleToken: '',
   displayName: '',
+  buddyName: '',
+  personality: '',
+  mainGoal: '',
+  otherGoals: [],
+  drinks: [],
+  remindStyle: '',
+  shares: '',
+  glassesNow: 4,
 };
 
 interface Ctx {
