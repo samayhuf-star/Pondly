@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pip } from '../ui/Pip';
+import { Bear } from '../ui/Bear';
 import { Pond } from '../ui/Pond';
 import { Button } from '../ui/Button';
 import { C } from '../ui/theme';
@@ -22,7 +22,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
   const done = ml >= goalToday;
   const pip = PIPS.find((p) => p.id === state.activePip) ?? PIPS[0];
   const mood = moodFor({ ml, goalMl: goalToday, now, wakeHour: state.profile.wakeHour, sleepHour: state.profile.sleepHour, lastSipT: entries.length ? entries[entries.length - 1].t : undefined });
-  const line = pipLine(pip.name, vitality, mood, goalToday - ml);
+  const line = pipLine(state.buddyName.trim() || 'Your bear', vitality, mood, goalToday - ml);
   const stageIdx = STAGES.findIndex((st) => st.id === vitality.stage.id);
 
   return (
@@ -38,7 +38,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
         </View>
 
         <Pond progress={progress} size={330}>
-          <Pip def={pip} size={310} vitality={vitality.value} mood={mood} live sipKey={entries.length} />
+          <Bear size={290} vitality={vitality.value} mood={mood} cheer={mood === 'thrilled'} />
         </Pond>
 
         <View style={{ alignItems: 'center' }}>
@@ -46,7 +46,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
           <Text style={{ fontSize: 16, fontWeight: '700', color: C.sub }}>{`of ${goalToday.toLocaleString()} ml today`}</Text>
         </View>
 
-        <View accessible accessibilityLabel={`${pip.name} is ${vitality.stage.label}, ${vitality.value} out of 100. ${line.title}. ${line.hint}`} style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 10 }}>
+        <View accessible accessibilityLabel={`${state.buddyName.trim() || 'Your bear'} is ${vitality.stage.label}, ${vitality.value} out of 100. ${line.title}. ${line.hint}`} style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{line.title}</Text>
             <Text style={{ fontSize: 14, fontWeight: '800', color: vitality.yesterdayDelta < 0 || stageIdx <= 1 ? '#D2506E' : C.mint }}>{vitality.stage.label}</Text>
