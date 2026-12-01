@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { Text } from './src/ui/Text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,8 @@ import { Circles } from './src/screens/Circles';
 import { Settings } from './src/screens/Settings';
 import { initPurchases, isPro, onProChange } from './src/purchases';
 import { initPush } from './src/push';
-import { C } from './src/ui/theme';
+import { scheduleReminders } from './src/reminders';
+import { useTheme } from './src/ui/theme';
 import { useFonts } from 'expo-font';
 import { Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
@@ -26,30 +27,39 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 function Root() {
-  const { ready, state } = useStore();
+  const { colors, scheme } = useTheme();
+  const { ready, state, goalToday } = useStore();
   const [fontsLoaded, fontError] = useFonts({ Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   const [tab, setTab] = useState<Tab>('today');
   const [settings, setSettings] = useState(false);
   const [pro, setPro] = useState(false);
+  const patterned = useRef(false);
 
   useEffect(() => { initPurchases(); initPush(); isPro().then(setPro); return onProChange(setPro); }, []);
 
-  if (!ready || (!fontsLoaded && !fontError)) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.blue} /></View>;
-  if (!state.onboarded) return <Onboarding />;
+  useEffect(() => {
+    if (!ready || !state.remindersOn || patterned.current) return;
+    patterned.current = true;
+    scheduleReminders(state.profile.wakeHour, state.profile.sleepHour, goalToday, state.log).catch(() => {});
+  }, [ready, state.remindersOn, state.profile.wakeHour, state.profile.sleepHour, state.log, goalToday]);
+
+  if (!ready || (!fontsLoaded && !fontError)) return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.blue} /></View>;
+  if (!state.onboarded) return <><StatusBar style={scheme === 'dark' ? 'light' : 'dark'} /><Onboarding /></>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={{ flex: 1 }}>
         {tab === 'today' && <Home onSettings={() => setSettings(true)} />}
         {tab === 'forecast' && <Forecast pro={pro} onPro={() => setPro(true)} />}
         {tab === 'circles' && <Circles />}
         {tab === 'pips' && <Pips />}
       </View>
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: C.card }}>
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line }}>
         <View style={{ flexDirection: 'row' }}>
           {TABS.map((t) => (
             <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: tab === t.id }} onPress={() => setTab(t.id)} style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontWeight: '800', fontSize: 15, color: tab === t.id ? C.blue : C.sub }}>{t.label}</Text>
+              <Text style={{ fontWeight: '800', fontSize: 15, color: tab === t.id ? colors.blue : colors.sub }}>{t.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -65,7 +75,6 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="dark" />
         <Root />
       </StoreProvider>
     </SafeAreaProvider>

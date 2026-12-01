@@ -6,12 +6,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#E4F3FF",
     "ios": {
       "bundleIdentifier": "com.samay.pondly",
       "supportsTablet": false,
-      "buildNumber": "12",
+      "buildNumber": "13",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -48,7 +48,26 @@
           "color": "#1F7A78"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.samay.pondly.widgets",
+          "groupIdentifier": "group.com.samay.pondly",
+          "widgets": [
+            {
+              "name": "HydrationWidget",
+              "displayName": "Pondly",
+              "description": "Today's water, progress, and streak",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "src/widgets/HydrationWidget.tsx"
+              },
+              "android": null
+            }
+          ]
+        }
+      ]
     ],
     "owner": "krosz",
     "extra": {
