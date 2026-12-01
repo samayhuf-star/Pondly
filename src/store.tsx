@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Activity, Log, Profile, baseGoalMl, currentStreak, dayKey, lifetimeMl, unlockedSkins } from './logic/hydration';
+import { Activity, Log, Profile, baseGoalMl, currentStreak, dayKey, lifetimeMl, totalMl, unlockedSkins } from './logic/hydration';
 import { Vitality, computeVitality } from './logic/vitality';
 import { LevelInfo, levelFor, totalXp } from './logic/progress';
 import { ChestResult, rollChest } from './logic/gear';
+import { writeWaterMl } from './services/healthSync';
+import { formatWidgetState, pushHydrationWidget } from './widgets/widgetBridge';
 
 const KEY = 'pondly.state.v1';
 const BACKUP_KEY = 'pondly.state.v1.unreadable';
@@ -144,9 +146,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const update = useCallback((patch: Partial<State>) => setState((s) => ({ ...s, ...patch })), []);
   const addWater = useCallback((ml: number) => {
+    const now = new Date();
+    void writeWaterMl({ ml, start: now, end: now });
     setState((s) => {
       const k = todayRef.current;
-      const entries = [...(s.log[k] ?? []), { t: Date.now(), ml }];
+      const entries = [...(s.log[k] ?? []), { t: now.getTime(), ml }];
       const log = { ...s.log, [k]: entries };
       const st = currentStreak(log, s.goals, baseGoalMl(s.profile), new Date(`${k}T12:00:00`));
       return { ...s, log, bestStreak: Math.max(s.bestStreak, st) };
@@ -177,6 +181,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return result;
   }, []);
   const reset = useCallback(() => { canSave.current = true; setState(initial); AsyncStorage.removeItem(KEY).catch(() => {}); }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    pushHydrationWidget(formatWidgetState(totalMl(state.log[todayKey]), goalToday, streak));
+  }, [ready, state.log, todayKey, goalToday, streak]);
 
   const value: Ctx = { ready, state, baseGoal, todayKey, goalToday, streak, vitality, unlocked, xp, level, chestReady, claimChest, update, addWater, undoLast, setTodayGoal, reset };
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

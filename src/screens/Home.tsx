@@ -1,76 +1,123 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Capy } from '../ui/Capy';
+import { Pip } from '../ui/Pip';
 import { Pond } from '../ui/Pond';
 import { Button } from '../ui/Button';
-import { C } from '../ui/theme';
+import { Celebration } from '../ui/Celebration';
+import { useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
-import { STAGES, moodFor, pipLine } from '../logic/vitality';
+import { moodFor } from '../logic/vitality';
+import { shouldCelebrateGoal } from '../logic/celebration';
 import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
-const AMOUNTS = [150, 250, 350, 500];
+const AMOUNTS = [250, 500, 750];
+
+function sipClock(t: number): string {
+  const d = new Date(t);
+  const h = d.getHours();
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  const minute = `${d.getMinutes()}`.padStart(2, '0');
+  return `${hour}:${minute} ${h >= 12 ? 'PM' : 'AM'}`;
+}
 
 export function Home({ onSettings }: { onSettings: () => void }) {
-  const { state, todayKey, goalToday, streak, vitality, level, chestReady, claimChest, addWater, undoLast } = useStore();
+  const { colors } = useTheme();
+  const { state, todayKey, goalToday, baseGoal, streak, chestReady, claimChest, addWater, undoLast } = useStore();
   const [prize, setPrize] = useState<string | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
+  const celebratedDay = useRef<string | null>(null);
   const entries = state.log[todayKey] ?? [];
   const ml = totalMl(entries);
-  const progress = ml / goalToday;
-  const done = ml >= goalToday;
-  const pip = SKINS.find((p) => p.id === state.activePip) ?? SKINS[0];
-  const mood = moodFor({ ml, goalMl: goalToday, now, wakeHour: state.profile.wakeHour, sleepHour: state.profile.sleepHour, lastSipT: entries.length ? entries[entries.length - 1].t : undefined });
-  const line = pipLine(state.petName || pip.name, vitality, mood, goalToday - ml);
-  const stageIdx = STAGES.findIndex((st) => st.id === vitality.stage.id);
+  const prevMl = useRef(ml);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const previous = prevMl.current;
+    if (shouldCelebrateGoal({ previousMl: previous, nextMl: ml, goalMl: goalToday, celebratedDay: celebratedDay.current, todayKey })) {
+      celebratedDay.current = todayKey;
+      setCelebrating(true);
+    }
+    prevMl.current = ml;
+  }, [ml, goalToday, todayKey]);
+
+  const dismissCelebration = useCallback(() => setCelebrating(false), []);
+  const progress = goalToday > 0 ? ml / goalToday : 0;
+  const done = ml >= goalToday && goalToday > 0;
+  const pip = SKINS.find((skin) => skin.id === state.activePip) ?? SKINS[0];
+  const mood = moodFor({
+    ml,
+    goalMl: goalToday,
+    now,
+    wakeHour: state.profile.wakeHour,
+    sleepHour: state.profile.sleepHour,
+    lastSipT: entries.length ? entries[entries.length - 1].t : undefined,
+  });
+  const recent = [...entries].reverse().slice(0, 6);
+  const streakLabel = streak === 1 ? '1 day streak' : `${streak} day streak`;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 18, alignItems: 'center' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 36, gap: 28, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View accessible accessibilityLabel={`Level ${level.level}`} style={{ backgroundColor: C.ink, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 }}>
-              <Text style={{ fontWeight: '800', color: C.card }}>{`Lv ${level.level}`}</Text>
-            </View>
-            <View style={{ backgroundColor: C.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{streak} day streak</Text>
-            </View>
+          <View accessibilityLabel={streakLabel} style={{ backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 }}>
+            <Text style={{ fontWeight: '800', fontSize: 16, color: colors.ink }}>{streakLabel}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onSettings} style={{ minWidth: 44, minHeight: 44, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontWeight: '800', color: C.blue }}>Settings</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={onSettings} style={{ minWidth: 44, minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontWeight: '800', color: colors.blue }}>Settings</Text>
           </Pressable>
         </View>
 
-        <Pond progress={progress} size={330}>
-          <Capy def={pip} size={310} vitality={vitality.value} mood={mood} live sipKey={entries.length} gear={state.equippedGear} />
+        <Pond progress={progress} size={300}>
+          <Pip body={pip.body} belly={pip.belly} size={230} live sipKey={entries.length} />
         </Pond>
 
-        <View style={{ alignItems: 'center' }}>
-          <Text style={{ fontSize: 40, fontWeight: '800', color: C.ink }}>{ml.toLocaleString()} ml</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: C.sub }}>{`of ${goalToday.toLocaleString()} ml today`}</Text>
+        <View accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters`} style={{ alignItems: 'center', gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <Text style={{ fontSize: 64, fontWeight: '800', color: colors.ink, lineHeight: 70 }}>{ml.toLocaleString()}</Text>
+            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.sub, marginBottom: 10 }}>{`/ ${goalToday.toLocaleString()} ml`}</Text>
+          </View>
+          {goalToday !== baseGoal && (
+            <Text style={{ fontSize: 14, fontWeight: '700', color: colors.sub }}>{`Adjusted from ${baseGoal.toLocaleString()} ml for today`}</Text>
+          )}
+          <Text style={{ fontSize: 15, fontWeight: '700', color: mood === 'sleeping' ? colors.sub : colors.mint }}>
+            {done ? 'Pond is full' : mood === 'sleeping' ? 'Pip is resting' : 'Pip is floating along'}
+          </Text>
         </View>
 
-        <View accessible accessibilityLabel={`${pip.name} is ${vitality.stage.label}, ${vitality.value} out of 100. ${line.title}. ${line.hint}`} style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 10 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{line.title}</Text>
-            <Text style={{ fontSize: 14, fontWeight: '800', color: vitality.yesterdayDelta < 0 || stageIdx <= 1 ? '#D2506E' : C.mint }}>{vitality.stage.label}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 5 }}>
-            {STAGES.map((st, i) => (
-              <View key={st.id} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i <= stageIdx ? (stageIdx <= 1 ? '#E58AA0' : C.water) : C.line }} />
-            ))}
-          </View>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: C.sub }}>{line.hint}</Text>
+        <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+          {AMOUNTS.map((amount) => (
+            <Button key={amount} label={`+${amount} ml`} kind="soft" onPress={() => addWater(amount)} style={{ flex: 1, paddingHorizontal: 6 }} />
+          ))}
         </View>
 
-        <View accessible accessibilityLabel={`${level.into} of ${level.span} XP to level ${level.level + 1}`} style={{ alignSelf: 'stretch', gap: 6 }}>
-          <View style={{ height: 12, borderRadius: 6, backgroundColor: C.line, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.round(level.pct * 100)}%`, height: 12, backgroundColor: C.water }} />
-          </View>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{`${level.into} / ${level.span} XP to level ${level.level + 1}`}</Text>
+        <View style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ink }}>Today</Text>
+          {recent.length === 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>Nothing logged yet. A glass is a good start.</Text>}
+          {recent.map((entry, index) => (
+            <View key={`${entry.t}-${index}`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>{`${entry.ml.toLocaleString()} ml`}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>{sipClock(entry.t)}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {entries.length > 0 && <Button label="Undo last" kind="ghost" onPress={undoLast} />}
+          {done && (
+            <Button
+              label="Share my goal"
+              kind="primary"
+              onPress={() => Share.share({ message: `I hit my ${goalToday.toLocaleString()} ml water goal today with Pondly. ${streak}-day streak.` })}
+            />
+          )}
         </View>
 
         {(chestReady || prize) && (
@@ -79,25 +126,17 @@ export function Home({ onSettings }: { onSettings: () => void }) {
             accessibilityLabel={chestReady ? 'Open your daily chest' : 'Chest opened'}
             disabled={!chestReady}
             onPress={() => {
-              const r = claimChest();
-              if (r) setPrize(r.gearId ? `${gearById(r.gearId)?.name ?? 'New gear'} and ${r.xp} XP` : `${r.xp} bonus XP`);
+              const reward = claimChest();
+              if (reward) setPrize(reward.gearId ? `${gearById(reward.gearId)?.name ?? 'New gear'} and ${reward.xp} XP` : `${reward.xp} bonus XP`);
             }}
-            style={{ alignSelf: 'stretch', backgroundColor: C.card, borderRadius: 24, padding: 16, alignItems: 'center', gap: 4, borderWidth: 3, borderColor: chestReady ? C.water : C.line }}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{chestReady ? 'Daily chest ready. Tap to open' : 'Chest opened'}</Text>
-            {prize && <Text style={{ fontSize: 15, fontWeight: '700', color: C.sub }}>{`You got ${prize}`}</Text>}
+            style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 16, alignItems: 'center', gap: 4, borderWidth: 3, borderColor: chestReady ? colors.water : colors.line }}
+          >
+            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ink }}>{chestReady ? 'Daily chest ready' : 'Chest opened'}</Text>
+            {prize && <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>{`You got ${prize}`}</Text>}
           </Pressable>
         )}
-
-        <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-          {AMOUNTS.map((a) => (
-            <Button key={a} label={`+${a}`} kind="soft" onPress={() => addWater(a)} style={{ flex: 1, paddingHorizontal: 4 }} />
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {entries.length > 0 && <Button label="Undo last" kind="ghost" onPress={undoLast} />}
-          {done && <Button label="Share my goal" kind="primary" onPress={() => Share.share({ message: `I hit my ${goalToday.toLocaleString()} ml water goal today with Pondly. ${streak}-day streak.` })} />}
-        </View>
       </ScrollView>
+      <Celebration visible={celebrating} onDone={dismissCelebration} />
     </SafeAreaView>
   );
 }
