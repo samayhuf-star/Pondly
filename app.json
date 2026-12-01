@@ -48,26 +48,7 @@
           "color": "#1F7A78"
         }
       ],
-      "expo-font",
-      [
-        "expo-widgets",
-        {
-          "bundleIdentifier": "com.samay.pondly.widgets",
-          "groupIdentifier": "group.com.samay.pondly",
-          "widgets": [
-            {
-              "name": "HydrationWidget",
-              "displayName": "Pondly",
-              "description": "Today's water, progress, and streak",
-              "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
-                "initialLayout": "src/widgets/HydrationWidget.tsx"
-              },
-              "android": null
-            }
-          ]
-        }
-      ]
+      "expo-font"
     ],
     "owner": "krosz",
     "extra": {
