@@ -12,6 +12,15 @@
       "env": {
         "EXPO_PUBLIC_ONESIGNAL_APP_ID": "dbd4fd7c-d4ef-4bcb-83d1-9c54e70b4c8f"
       }
+    },
+    "screenshots": {
+      "extends": "production",
+      "environment": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "ios": {
+        "simulator": true
+      }
     }
   },
   "submit": {
