@@ -8,3 +8,7 @@ export const SUPPORT_EMAIL = 'samayhuf@gmail.com';
 export const revenueCatConfigured = REVENUECAT_IOS_KEY.startsWith('appl_');
 // OneSignal app id (a public id, not a secret). Set EXPO_PUBLIC_ONESIGNAL_APP_ID in the EAS environment.
 export const ONESIGNAL_APP_ID = process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID ?? '';
+
+// Home Screen widget. Keep this in step with the expo-widgets plugin in app.json: when the plugin is
+// off, the native widget target is not in the build and calling the widget API closes the app.
+export const WIDGETS_ENABLED = false;
