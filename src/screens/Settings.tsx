@@ -6,13 +6,11 @@ import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
 import { useStore } from '../store';
 import { disableReminders, enableReminders } from '../reminders';
-import { useHealthSync } from '../services/healthSync';
 import { buyLifetime, openCustomerCenter, planState, restore, showPaywall, type PlanState } from '../purchases';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 
 export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => void; onClose: () => void }) {
   const { colors } = useTheme();
-  const { status, connect } = useHealthSync();
   const { state, goalToday, update, reset } = useStore();
   const p = state.profile;
   const [plan, setPlan] = useState<PlanState>({ pro, payingRecurring: false, lifetime: false });
@@ -64,18 +62,7 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
           </View>
           <Text style={{ color: colors.sub, fontWeight: '600' }}>Goal today: {goalToday.toLocaleString()} ml</Text>
         </View>
-        <View style={card}>
-          <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Apple Health</Text>
-          <Text style={{ color: colors.sub, fontWeight: '600' }}>Sync water you log with Apple Health or Health Connect. Your Pondly history stays on this device either way.</Text>
-          <Button
-            label={status.label}
-            kind="soft"
-            onPress={async () => {
-              const next = await connect();
-              if (!next.available) Alert.alert('Coming soon', next.reason ?? 'Health sync is not linked in this build yet.');
-            }}
-          />
-        </View>
+        {/* Apple Health sync is hidden until the HealthKit module ships (App Review 2.1: no 'Coming soon' UI). */}
         <View style={card}>
           <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Pondly Pro</Text>
           <Text style={{ color: colors.sub, fontWeight: '600' }}>{pro ? 'Active. Thank you!' : 'Apply the Thirst Forecast to your daily goal.'}</Text>
