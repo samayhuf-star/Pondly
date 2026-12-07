@@ -3,7 +3,7 @@ name: Pondly quick-add repro (release)
 ---
 - launchApp:
     clearState: true
-    permissions: { location: deny, notifications: allow }
+    permissions: { notifications: allow }
 - startRecording: quickadd-video
 - extendedWaitUntil: { visible: "Meet Pip", timeout: 60000 }
 - tapOn: "Continue"
