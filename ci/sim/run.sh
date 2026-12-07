@@ -21,8 +21,10 @@ for key in se promax s65; do
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
   xcrun simctl install "$UDID" "$APP"
   mkdir -p "$OUTD/$key"
-  maestro --device "$UDID" test -e DEVICE="$key" -e OUT="$OUTD/$key" --debug-output "$OUTD/$key/debug" --flatten-debug-output "$ROOT/ci/sim/flow.yaml" > "$OUTD/$key/maestro.log" 2>&1 || { echo "maestro failed for $key" | tee -a "$OUTD/errors.txt"; RC=1; }
+  # Maestro only allows takeScreenshot inside the flow's working directory (no absolute paths).
+  ( cd "$OUTD/$key" && maestro --device "$UDID" test --debug-output "$OUTD/$key/debug" --flatten-debug-output "$ROOT/ci/sim/flow.yaml" ) > "$OUTD/$key/maestro.log" 2>&1 || { echo "maestro failed for $key" | tee -a "$OUTD/errors.txt"; RC=1; }
   xcrun simctl io "$UDID" screenshot "$OUTD/$key/final-simctl.png" || true
+  find "$OUTD/$key" -name '*.png' -o -name '*.jpg' | sed "s|^|$key: |" >> "$OUTD/png-list.txt"
   xcrun simctl shutdown "$UDID" || true
 done
 for f in "$OUTD"/*/*.png; do echo "$(basename "$f") $(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(32);print(struct.unpack('>II',d[16:24]))" "$f")"; done > "$OUTD/sizes.txt"
