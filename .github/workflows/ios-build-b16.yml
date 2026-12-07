@@ -1,7 +1,5 @@
 name: iOS build (local EAS on GitHub macOS) + TestFlight upload
 on:
-  push:
-    branches: [fix/pondly-b16-review]
   workflow_dispatch:
 jobs:
   build:
