@@ -1,0 +1,27 @@
+appId: com.samay.pondly
+name: Pondly first add of the day, each button from 0 ml
+---
+- launchApp:
+    clearState: true
+    permissions: { location: deny, notifications: allow }
+- extendedWaitUntil: { visible: "Meet Pip", timeout: 60000 }
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Start sipping"
+- extendedWaitUntil: { visible: "Today", timeout: 20000 }
+- tapOn: "+750 ml"
+- takeScreenshot: 06-first-add-was-750
+- assertVisible: "Today"
+- launchApp:
+    clearState: true
+    permissions: { location: deny, notifications: allow }
+- extendedWaitUntil: { visible: "Meet Pip", timeout: 60000 }
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Start sipping"
+- extendedWaitUntil: { visible: "Today", timeout: 20000 }
+- tapOn: "+500 ml"
+- takeScreenshot: 07-first-add-was-500
+- assertVisible: "Today"

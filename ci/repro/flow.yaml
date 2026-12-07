@@ -1,0 +1,32 @@
+appId: com.samay.pondly
+name: Pondly quick-add repro (release)
+---
+- launchApp:
+    clearState: true
+    permissions: { location: deny, notifications: allow }
+- startRecording: quickadd-video
+- extendedWaitUntil: { visible: "Meet Pip", timeout: 60000 }
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Start sipping"
+- extendedWaitUntil: { visible: "Today", timeout: 20000 }
+- takeScreenshot: 01-home-at-zero
+- assertVisible: "Pip is floating along"
+# First add of the day, from 0 ml
+- tapOn: "+250 ml"
+- takeScreenshot: 02-after-first-250
+- assertVisible: "Pip is floating along"
+- tapOn: "+500 ml"
+- takeScreenshot: 03-after-500
+- tapOn: "+750 ml"
+- takeScreenshot: 04-after-750
+- tapOn: "+250 ml"
+- tapOn: "+500 ml"
+- tapOn: "+750 ml"
+- tapOn: "+250 ml"
+- tapOn: "+500 ml"
+- tapOn: "+750 ml"
+- takeScreenshot: 05-after-nine-taps
+- assertVisible: "Today"
+- stopRecording
