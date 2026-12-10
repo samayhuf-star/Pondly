@@ -30,6 +30,13 @@ describe('health sync helper', () => {
     expect(asked.label).toBe('Coming soon');
   });
 
+  it('never dynamically requires the native health packages (Metro fatals on missing modules)', async () => {
+    // Build 16 crashed on quick-add because detectHealthKit() called require(HEALTH_PACKAGES.ios).
+    // This helper must stay adapter-only until those packages are installed.
+    expect(await writeWaterMl(sample)).toBe(false);
+    expect(await getHealthSyncStatus()).toMatchObject({ available: false, label: 'Coming soon' });
+  });
+
   it('reads and writes through a registered adapter', async () => {
     const seen: number[] = [];
     const adapter: HealthWaterAdapter = {

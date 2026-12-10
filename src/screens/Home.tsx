@@ -13,7 +13,7 @@ import { shouldCelebrateGoal } from '../logic/celebration';
 import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
-const AMOUNTS = [250, 500, 750];
+const AMOUNTS = [150, 250, 350, 500];
 
 function sipClock(t: number): string {
   const d = new Date(t);
@@ -76,7 +76,7 @@ export function Home({ onSettings }: { onSettings: () => void }) {
         </View>
 
         <Pond progress={progress} size={300}>
-          <Pip body={pip.body} belly={pip.belly} size={230} live sipKey={entries.length} />
+          <Pip body={pip.body} belly={pip.belly} gill={pip.gill} size={230} live sipKey={entries.length} />
         </Pond>
 
         <View accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters`} style={{ alignItems: 'center', gap: 4 }}>
@@ -92,9 +92,9 @@ export function Home({ onSettings }: { onSettings: () => void }) {
           </Text>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignSelf: 'stretch' }}>
           {AMOUNTS.map((amount) => (
-            <Button key={amount} label={`+${amount} ml`} kind="soft" onPress={() => addWater(amount)} style={{ flex: 1, paddingHorizontal: 6 }} />
+            <Button key={amount} label={`+${amount} ml`} kind="soft" onPress={() => addWater(amount)} style={{ flexGrow: 1, flexBasis: '40%', paddingHorizontal: 6 }} />
           ))}
         </View>
 

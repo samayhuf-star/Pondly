@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../ui/Button';
@@ -9,6 +9,7 @@ import { useStore } from '../store';
 import { fetchTodayHigh } from '../weather';
 import { scheduleReminders } from '../reminders';
 import { showPaywall } from '../purchases';
+import { PRIVACY_URL, TERMS_URL } from '../config';
 
 export function Forecast({ pro, onPro }: { pro: boolean; onPro: () => void }) {
   const { colors } = useTheme();
@@ -99,7 +100,17 @@ export function Forecast({ pro, onPro }: { pro: boolean; onPro: () => void }) {
         </View>
 
         <Button label={pro ? `Use ${f.goalMl.toLocaleString()} ml today` : 'Unlock with Pondly Pro'} onPress={apply} disabled={goalToday === f.goalMl && pro} />
-        {!pro && <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>The forecast is free to preview. Applying it to your goal is a Pro feature.</Text>}
+        {!pro && (
+          <>
+            <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>The forecast is free to preview. Applying it to your goal is a Pro feature.</Text>
+            <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600', fontSize: 13, lineHeight: 18 }}>
+              Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown until you cancel. See the{' '}
+              <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Use</Text>
+              {' '}and{' '}
+              <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</Text>.
+            </Text>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

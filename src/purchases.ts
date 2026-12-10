@@ -54,7 +54,7 @@ export async function isPro(): Promise<boolean> {
   }
 }
 
-/** Shows the RevenueCat paywall. Returns 'unavailable' while the placeholder key is in place. */
+/** Shows the RevenueCat paywall. Returns 'unavailable' when Purchases is not configured. */
 export async function showPaywall(): Promise<'purchased' | 'cancelled' | 'unavailable'> {
   if (!started) return 'unavailable';
   try {

@@ -69,7 +69,7 @@ export function Celebration({ visible, onDone }: { visible: boolean; onDone: () 
             <Pip size={210} />
           </Animated.View>
           <Text style={{ fontSize: 32, fontWeight: '800', color: '#F3FFFC', textAlign: 'center' }}>Goal reached</Text>
-          <Text style={{ fontSize: 16, fontWeight: '700', color: '#D5F3E8', textAlign: 'center' }}>Pip jumped in. The pond is full for today.</Text>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: '#D5F3E8', textAlign: 'center' }}>Pip the axolotl jumped in. The pond is full for today.</Text>
         </View>
       </Pressable>
     </Modal>

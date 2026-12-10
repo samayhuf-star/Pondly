@@ -10,6 +10,7 @@ import { Forecast } from './src/screens/Forecast';
 import { Pips } from './src/screens/Pips';
 import { Circles } from './src/screens/Circles';
 import { Settings } from './src/screens/Settings';
+import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { initPurchases, isPro, onProChange } from './src/purchases';
 import { initPush } from './src/push';
 import { scheduleReminders } from './src/reminders';
@@ -23,7 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'forecast', label: 'Forecast' },
   { id: 'circles', label: 'Circles' },
-  { id: 'pips', label: 'Bear' },
+  { id: 'pips', label: 'Pips' },
 ];
 
 function Root() {
@@ -35,7 +36,19 @@ function Root() {
   const [pro, setPro] = useState(false);
   const patterned = useRef(false);
 
-  useEffect(() => { initPurchases(); initPush(); isPro().then(setPro); return onProChange(setPro); }, []);
+  useEffect(() => {
+    try { initPurchases(); } catch { /* purchases optional in this build */ }
+    try { initPush(); } catch { /* push optional in this build */ }
+    isPro().then(setPro).catch(() => setPro(false));
+    return onProChange(setPro);
+  }, []);
+
+  useEffect(() => {
+    if (!state.onboarded) {
+      setSettings(false);
+      patterned.current = false;
+    }
+  }, [state.onboarded]);
 
   useEffect(() => {
     if (!ready || !state.remindersOn || patterned.current) return;
@@ -74,9 +87,11 @@ function Root() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <Root />
-      </StoreProvider>
+      <ErrorBoundary>
+        <StoreProvider>
+          <Root />
+        </StoreProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

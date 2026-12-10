@@ -113,13 +113,22 @@ export interface PipDef {
 }
 
 export const SKINS: PipDef[] = [
-  { id: 'bruno', name: 'Bruno', body: '#8B5A2B', belly: '#F5E8D0', gill: '#FF9F8A', unlock: 'Starter', needStreak: 0, needTotalLitres: 0 },
-  { id: 'honey', name: 'Honey', body: '#B9803F', belly: '#F6DDB0', gill: '#FF8FA3', unlock: '3-day streak', needStreak: 3, needTotalLitres: 0 },
-  { id: 'cocoa', name: 'Cocoa', body: '#5E3A1E', belly: '#D1A77C', gill: '#FFB020', unlock: '10 litres logged', needStreak: 0, needTotalLitres: 10 },
-  { id: 'blossom', name: 'Blossom', body: '#A8704C', belly: '#F9E0D4', gill: '#FF6FA0', unlock: '7-day streak', needStreak: 7, needTotalLitres: 0 },
-  { id: 'midnight', name: 'Midnight', body: '#3E2C22', belly: '#B9A08A', gill: '#5BB8F5', unlock: '30-day streak', needStreak: 30, needTotalLitres: 0 },
-  { id: 'maple', name: 'Maple', body: '#9A6B3E', belly: '#FBF1DD', gill: '#9FD6F2', unlock: '100 litres logged', needStreak: 0, needTotalLitres: 100 },
+  { id: 'pip', name: 'Pip', body: '#F6A8C1', belly: '#FFE8F0', gill: '#FF7AA2', unlock: 'Starter', needStreak: 0, needTotalLitres: 0 },
+  { id: 'minty', name: 'Minty', body: '#8ED8C8', belly: '#E7FFF8', gill: '#4DB6A0', unlock: '3-day streak', needStreak: 3, needTotalLitres: 0 },
+  { id: 'goldie', name: 'Goldie', body: '#F2C14E', belly: '#FFF4D6', gill: '#E7A31F', unlock: '10 litres logged', needStreak: 0, needTotalLitres: 10 },
+  { id: 'lilac', name: 'Lilac', body: '#C7A6FF', belly: '#F4ECFF', gill: '#9B6FE0', unlock: '7-day streak', needStreak: 7, needTotalLitres: 0 },
+  { id: 'midnight', name: 'Midnight', body: '#4A5C8A', belly: '#D9E2F5', gill: '#7FA4FF', unlock: '30-day streak', needStreak: 30, needTotalLitres: 0 },
+  { id: 'cloud', name: 'Cloud', body: '#E8EEF5', belly: '#FFFFFF', gill: '#A8C0D8', unlock: '100 litres logged', needStreak: 0, needTotalLitres: 100 },
 ];
+
+/** Maps older skin ids from previous animal branding onto the current axolotl skins. */
+export const LEGACY_SKIN_IDS: Record<string, string> = {
+  bruno: 'pip',
+  honey: 'minty',
+  cocoa: 'goldie',
+  blossom: 'lilac',
+  maple: 'cloud',
+};
 
 export function unlockedSkins(bestStreak: number, lifetimeMl: number): string[] {
   return SKINS.filter(

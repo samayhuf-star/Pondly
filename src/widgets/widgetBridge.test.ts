@@ -1,3 +1,4 @@
+/* eslint-disable import/first -- jest.mock must run before the module under test is imported */
 const mockUpdateSnapshot = jest.fn();
 jest.mock('./HydrationWidget', () => ({ __esModule: true, default: { updateSnapshot: mockUpdateSnapshot } }));
 

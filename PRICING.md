@@ -10,7 +10,7 @@ Plans, all behind a 7-day free trial:
 | Lifetime | $39.99 | `pondly_pro_lifetime` |
 
 ## Where each plan shows
-- Paywall (right after the 11 onboarding steps): weekly, monthly, annual. Small close button after a few seconds.
+- Paywall (from Settings or when unlocking Thirst Forecast): weekly, monthly, annual. Small close button after a few seconds.
 - Lifetime: shown only in Settings, and only to people already paying on weekly, monthly or annual.
 - Settings: upgrade to any plan.
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Capy } from '../ui/Capy';
+import { PipFigure } from '../ui/PipFigure';
 import { useTheme } from '../ui/theme';
 import { SKINS } from '../logic/hydration';
 import { GEAR } from '../logic/gear';
@@ -14,7 +14,7 @@ export function Pips() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Your Bears</Text>
+        <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Your Pips</Text>
         <Text style={{ color: colors.sub, fontWeight: '700' }}>{unlocked.length} of {SKINS.length} collected</Text>
         <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink }}>Gear from your daily chest</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -38,7 +38,7 @@ export function Pips() {
             return (
               <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={open ? `Choose ${p.name}` : `${p.name}, locked: ${p.unlock}`} disabled={!open} onPress={() => update({ activePip: p.id })}
                 style={{ width: '47%', backgroundColor: colors.card, borderRadius: 24, padding: 14, alignItems: 'center', gap: 4, borderWidth: 3, borderColor: active ? colors.blue : 'transparent', opacity: open ? 1 : 0.55 }}>
-                <Capy gear={active ? state.equippedGear : []} def={open ? p : { ...p, body: '#C9D6DF', belly: '#E4ECF2', gill: '#AAB9C4' }} size={100} />
+                <PipFigure gear={active ? state.equippedGear : []} def={open ? p : { ...p, body: '#C9D6DF', belly: '#E4ECF2', gill: '#AAB9C4' }} size={100} />
                 <Text style={{ fontWeight: '800', color: colors.ink, fontSize: 16 }}>{p.name}</Text>
                 <Text style={{ fontWeight: '700', color: colors.sub, fontSize: 13, textAlign: 'center' }}>{open ? (active ? 'In your pond' : 'Tap to use') : `Unlock: ${p.unlock}`}</Text>
               </Pressable>

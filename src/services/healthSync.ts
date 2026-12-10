@@ -8,17 +8,16 @@ import { Platform } from 'react-native';
  * - iOS: `@kingstinct/react-native-healthkit`
  * - Android: `react-native-health-connect`
  *
- * Until those modules are linked, every call no-ops and reports "Coming soon".
- * Installing either package is enough for the detector below to start calling it.
- * A dev build can also pass its own adapter through `registerHealthAdapter`.
+ * Do NOT dynamically require those packages here. Metro treats a missing module as a fatal
+ * JS exception even inside try/catch, which aborted the app on every quick-add in build 16.
+ * Until a package is linked, only an explicitly registered adapter (tests / future builds)
+ * can sync. Settings keeps the Health UI hidden for App Review 2.1.
  */
 
 export const HEALTH_PACKAGES = {
   ios: '@kingstinct/react-native-healthkit',
   android: 'react-native-health-connect',
 } as const;
-
-const DIETARY_WATER = 'HKQuantityTypeIdentifierDietaryWater';
 
 export type HealthPlatform = 'healthkit' | 'health-connect' | 'unavailable';
 
@@ -74,106 +73,14 @@ function connected(platform: HealthPlatform): HealthSyncStatus {
 }
 
 let registered: HealthWaterAdapter | null = null;
-let detected: HealthWaterAdapter | null | undefined;
 
 /** Test hook and escape hatch for a dev build that links HealthKit or Health Connect itself. */
 export function registerHealthAdapter(adapter: HealthWaterAdapter | null): void {
   registered = adapter;
-  detected = undefined;
-}
-
-function loadModule(name: string): Record<string, unknown> | null {
-  try {
-    // Non-literal require so Metro does not try to bundle a package that is not installed.
-    const req = require as (id: string) => unknown;
-    const loaded = req(name);
-    return loaded && typeof loaded === 'object' ? (loaded as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
-}
-
-function detectHealthKit(): HealthWaterAdapter | null {
-  const mod = loadModule(HEALTH_PACKAGES.ios);
-  if (!mod || typeof mod.requestAuthorization !== 'function' || typeof mod.saveQuantitySample !== 'function') return null;
-  const isHealthDataAvailable = mod.isHealthDataAvailable;
-  const requestAuthorization = mod.requestAuthorization as (opts: object) => Promise<boolean>;
-  const queryQuantitySamples = mod.queryQuantitySamples as ((id: string, opts: object) => Promise<{ quantity?: number }[]>) | undefined;
-  const saveQuantitySample = mod.saveQuantitySample as (id: string, unit: string, value: number, range: { start: Date; end: Date }) => Promise<unknown>;
-  return {
-    async isAvailable() {
-      if (typeof isHealthDataAvailable !== 'function') return true;
-      return Boolean(await (isHealthDataAvailable as () => boolean | Promise<boolean>)());
-    },
-    async requestPermissions() {
-      const ok = await requestAuthorization({ toRead: [DIETARY_WATER], toShare: [DIETARY_WATER] });
-      return ok !== false;
-    },
-    async readWaterMl(from, to) {
-      if (typeof queryQuantitySamples !== 'function') return 0;
-      const samples = await queryQuantitySamples(DIETARY_WATER, {
-        unit: 'ml',
-        filter: { date: { startDate: from, endDate: to } },
-      });
-      return samples.reduce((sum, sample) => sum + (typeof sample.quantity === 'number' ? sample.quantity : 0), 0);
-    },
-    async writeWaterMl(sample) {
-      await saveQuantitySample(DIETARY_WATER, 'ml', sample.ml, { start: sample.start, end: sample.end });
-    },
-  };
-}
-
-function detectHealthConnect(): HealthWaterAdapter | null {
-  const mod = loadModule(HEALTH_PACKAGES.android);
-  if (!mod || typeof mod.initialize !== 'function' || typeof mod.insertRecords !== 'function') return null;
-  const initialize = mod.initialize as () => Promise<boolean>;
-  const requestPermission = mod.requestPermission as ((perms: object[]) => Promise<unknown>) | undefined;
-  const readRecords = mod.readRecords as ((type: string, opts: object) => Promise<{ records?: { volume?: { inMilliliters?: number } }[] }>) | undefined;
-  const insertRecords = mod.insertRecords as (records: object[]) => Promise<unknown>;
-  return {
-    async isAvailable() {
-      return Boolean(await initialize());
-    },
-    async requestPermissions() {
-      await initialize();
-      if (typeof requestPermission !== 'function') return false;
-      await requestPermission([
-        { accessType: 'read', recordType: 'Hydration' },
-        { accessType: 'write', recordType: 'Hydration' },
-      ]);
-      return true;
-    },
-    async readWaterMl(from, to) {
-      if (typeof readRecords !== 'function') return 0;
-      const result = await readRecords('Hydration', {
-        timeRangeFilter: { operator: 'between', startTime: from.toISOString(), endTime: to.toISOString() },
-      });
-      return (result.records ?? []).reduce((sum, record) => sum + (record.volume?.inMilliliters ?? 0), 0);
-    },
-    async writeWaterMl(sample) {
-      await insertRecords([
-        {
-          recordType: 'Hydration',
-          startTime: sample.start.toISOString(),
-          endTime: sample.end.toISOString(),
-          volume: { unit: 'milliliters', value: sample.ml },
-        },
-      ]);
-    },
-  };
 }
 
 async function resolveAdapter(): Promise<HealthWaterAdapter | null> {
-  if (registered) return registered;
-  if (detected !== undefined) return detected;
-  try {
-    if (Platform.OS === 'ios') detected = detectHealthKit();
-    else if (Platform.OS === 'android') detected = detectHealthConnect();
-    else detected = null;
-  } catch {
-    detected = null;
-  }
-  return detected;
+  return registered;
 }
 
 export async function getHealthSyncStatus(): Promise<HealthSyncStatus> {

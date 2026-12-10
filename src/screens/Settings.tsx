@@ -44,7 +44,19 @@ export function Settings({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
   const confirmReset = () =>
     Alert.alert('Delete all data?', 'This removes your logs and settings from this device.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => { await disableReminders(); reset(); onClose(); } },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          // Close the Settings sheet first, then reset. Unmounting the pageSheet while it is still
+          // open (and jumping straight into onboarding) crashed build 16 on device.
+          onClose();
+          void (async () => {
+            try { await disableReminders(); } catch { /* ignore reminder cleanup failures */ }
+            setTimeout(() => reset(), 350);
+          })();
+        },
+      },
     ]);
 
   const card = { backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 } as const;

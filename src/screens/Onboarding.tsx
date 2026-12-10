@@ -64,7 +64,7 @@ export function Onboarding() {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
             <Pip size={230} live />
             <Text style={{ fontSize: 36, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>Meet Pip</Text>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sub, textAlign: 'center' }}>Your penguin keeps a quiet pond. Each sip fills it a little more.</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sub, textAlign: 'center' }}>Your pink axolotl keeps a quiet pond. Each sip fills it a little more.</Text>
           </View>
         )}
 
