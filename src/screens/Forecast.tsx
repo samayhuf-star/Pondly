@@ -11,7 +11,7 @@ import { scheduleReminders } from '../reminders';
 import { showPaywall } from '../purchases';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 
-export function Forecast({ pro, onPro }: { pro: boolean; onPro: () => void }) {
+export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => void; onClose?: () => void }) {
   const { colors } = useTheme();
   const { state, baseGoal, goalToday, setTodayGoal } = useStore();
   const [tempC, setTempC] = useState<number | null>(null);
@@ -50,7 +50,10 @@ export function Forecast({ pro, onPro }: { pro: boolean; onPro: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-        <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Thirst Forecast</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Thirst Forecast</Text>
+          {onClose ? <Button label="Done" kind="soft" onPress={onClose} /> : null}
+        </View>
         <View style={{ backgroundColor: colors.banner, borderRadius: 24, padding: 20, gap: 6 }}>
           {status === 'loading' && <Text style={{ fontWeight: '800', color: colors.ink, fontSize: 18 }}>Checking today&apos;s weather…</Text>}
           {status === 'ok' && (

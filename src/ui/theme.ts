@@ -1,46 +1,46 @@
 import { useColorScheme } from 'react-native';
 
 /**
- * Soft-aquatic tokens. Light keeps the original pond palette; dark uses the same
- * hues at a higher contrast so text stays readable on the night water.
+ * Lagoon + blush tokens. Soft pink surfaces with lagoon-aqua actions —
+ * distinct from the teal soft-aquatic build 16 look, matched to Pip.
  */
 export const lightColors = {
-  bg: '#F4FBF7',
-  sky: '#E3F5EE',
+  bg: '#FFF5F8',
+  sky: '#E6F7F4',
   card: '#FFFFFF',
-  ink: '#0F3D3E',
-  sub: '#3F6465',
-  blue: '#14635F',
-  blueSoft: '#D5F3E8',
-  water: '#3AADA0',
-  gold: '#E6A817',
-  mint: '#0F7A66',
-  line: '#D3E8DF',
-  apricot: '#C65A1E',
+  ink: '#1A2430',
+  sub: '#4E5F6D',
+  blue: '#0A6B64',
+  blueSoft: '#FFE0EB',
+  water: '#5BBFCB',
+  gold: '#C9920A',
+  mint: '#0F7A6E',
+  line: '#F0D6DE',
+  apricot: '#C45C3A',
   onPrimary: '#FFFFFF',
-  danger: '#9F1239',
-  banner: '#FFE8B8',
-  bannerInk: '#4A3B14',
-  scrim: 'rgba(15, 61, 62, 0.45)',
+  danger: '#B42345',
+  banner: '#FFE8F0',
+  bannerInk: '#6B2940',
+  scrim: 'rgba(26, 36, 48, 0.45)',
 };
 
 export const darkColors: { [K in keyof typeof lightColors]: string } = {
-  bg: '#0B1F22',
-  sky: '#102A2E',
-  card: '#163438',
-  ink: '#F3FFFC',
-  sub: '#C5E6E0',
-  blue: '#8EE8DB',
-  blueSoft: '#1A4A4E',
-  water: '#3EBFB0',
+  bg: '#12181F',
+  sky: '#1A242C',
+  card: '#1E2832',
+  ink: '#F7FBFF',
+  sub: '#B8C8D4',
+  blue: '#7EE0D6',
+  blueSoft: '#3A2A34',
+  water: '#4AAFBC',
   gold: '#FFD56A',
   mint: '#7EEDD4',
-  line: '#2C5558',
+  line: '#3A4552',
   apricot: '#FFB27A',
-  onPrimary: '#062220',
+  onPrimary: '#0A1A1A',
   danger: '#FFB4C4',
-  banner: '#3D3116',
-  bannerInk: '#FFE8B8',
+  banner: '#3A2430',
+  bannerInk: '#FFE8F0',
   scrim: 'rgba(0, 0, 0, 0.55)',
 };
 

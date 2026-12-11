@@ -2,7 +2,7 @@ import { contrastRatio, darkColors, lightColors } from './theme';
 
 const TEXT = 4.5;
 
-describe('soft aquatic theme', () => {
+describe('lagoon blush theme', () => {
   it('keeps light text readable on the surfaces it sits on', () => {
     expect(contrastRatio(lightColors.ink, lightColors.bg)).toBeGreaterThanOrEqual(TEXT);
     expect(contrastRatio(lightColors.sub, lightColors.bg)).toBeGreaterThanOrEqual(TEXT);

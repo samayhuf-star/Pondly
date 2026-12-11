@@ -7,7 +7,7 @@ name: Pondly review walk
 - extendedWaitUntil: { visible: "Meet Pip", timeout: 60000 }
 - takeScreenshot: 01-onboarding-meet-pip
 - tapOn: "Continue"
-- assertVisible: "Set a daily goal"
+- assertVisible: "Set your goal"
 - tapOn: "More weight"
 - tapOn: "More weight"
 - takeScreenshot: 02-onboarding-goal
@@ -25,43 +25,37 @@ name: Pondly review walk
 - extendedWaitUntil: { visible: "Reminders are off", timeout: 8000, optional: true }
 - takeScreenshot: 06-notifications-refused
 - tapOn: { text: "OK", optional: true }
-# Home
+# Today
 - extendedWaitUntil: { visible: "Today", timeout: 15000 }
-- tapOn: "+250 ml"
-- tapOn: "+150 ml"
-- takeScreenshot: 07-home-logged
-# Forecast: refuse location
-- tapOn: "Forecast"
-- extendedWaitUntil: { visible: "Don.t Allow", timeout: 15000, optional: true }
-- takeScreenshot: 08-location-prompt
-- tapOn: { text: "Don.t Allow", optional: true }
-- takeScreenshot: 09-forecast-location-refused
-- tapOn: "Circles"
-- takeScreenshot: 10-circles
-- tapOn: "Bear"
-- takeScreenshot: 11-pips
-- tapOn: "Today"
+- tapOn: "+250"
+- tapOn: "+150"
+- takeScreenshot: 07-today-logged
+# History
+- tapOn: "History"
+- takeScreenshot: 08-history
+# Pips
+- tapOn: "Pips"
+- takeScreenshot: 09-pips
 # Settings, paywall, restore
 - tapOn: "Settings"
 - extendedWaitUntil: { visible: "Restore Purchases", timeout: 10000 }
-- takeScreenshot: 12-settings
-- tapOn: "See Pro options"
-- extendedWaitUntil: { visible: "Restore Purchases", timeout: 20000, optional: true }
+- takeScreenshot: 10-settings
+- tapOn: "See Pondly Pro"
+- extendedWaitUntil: { visible: "Start free trial", timeout: 20000, optional: true }
 - waitForAnimationToEnd: { timeout: 8000 }
-- takeScreenshot: 13-paywall
+- takeScreenshot: 11-paywall
 - tapOn: { text: "Close", optional: true }
-- tapOn: { id: "close", optional: true }
 - waitForAnimationToEnd: { timeout: 3000 }
-- takeScreenshot: 14-after-paywall-close
+- takeScreenshot: 12-after-paywall-close
 - tapOn: { text: "OK", optional: true }
 - tapOn: "Restore Purchases"
 - waitForAnimationToEnd: { timeout: 8000 }
-- takeScreenshot: 15-restore-result
+- takeScreenshot: 13-restore-result
 - tapOn: { text: "OK", optional: true }
 - scrollUntilVisible: { element: "Delete all my data", direction: DOWN, timeout: 20000 }
-- takeScreenshot: 16-settings-bottom-legal
+- takeScreenshot: 14-settings-bottom-legal
 - tapOn: "Delete all my data"
-- takeScreenshot: 17-delete-confirm
+- takeScreenshot: 15-delete-confirm
 - tapOn: "Delete"
 - extendedWaitUntil: { visible: "Meet Pip", timeout: 15000 }
-- takeScreenshot: 18-after-delete-onboarding
+- takeScreenshot: 16-after-delete-onboarding
