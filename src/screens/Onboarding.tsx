@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { Pip } from '../ui/Pip';
+import { Screen } from '../ui/Screen';
+import { Pip, type PipMood } from '../ui/Pip';
+import { PondHero } from '../ui/PondHero';
 import { Button } from '../ui/Button';
-import { useTheme } from '../ui/theme';
+import { Card } from '../ui/Card';
+import { Icon } from '../ui/Icon';
+import { cardShadow, space, type, useTheme } from '../ui/theme';
 import { baseGoalMl, type Activity } from '../logic/hydration';
 import { useStore } from '../store';
 import { enableReminders } from '../reminders';
@@ -18,6 +21,7 @@ const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
 
 export function Onboarding() {
   const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
   const { state, update } = useStore();
   const [step, setStep] = useState(0);
   const [weightKg, setWeightKg] = useState(state.profile.weightKg);
@@ -55,52 +59,55 @@ export function Onboarding() {
     setSaving(false);
   };
 
+  const heroWidth = width - space.screen * 2;
+  const tall = Math.round(Math.min(440, height * 0.46));
+  const short = Math.round(Math.min(260, height * 0.26));
+  const scenes: { title: string; body: string; hero: number; progress: number; mood: PipMood; gear?: string[] }[] = [
+    { title: 'Meet Pip', body: 'Your pink axolotl lives in a little pond. Every sip you log fills it up.', hero: tall, progress: 0.55, mood: 'happy' },
+    { title: 'Your daily goal', body: 'Weight and activity set a starting estimate. A general guide, not medical advice.', hero: short, progress: 0.35, mood: 'happy' },
+    { title: 'Gentle reminders', body: 'A few friendly nudges between waking and bedtime. Nothing after hours.', hero: tall, progress: 0.3, mood: 'sleepy' },
+    { title: 'You’re all set', body: `${goal.toLocaleString()} ml a day keeps Pip happy. ${reminders ? 'Pip will nudge you gently.' : 'Reminders stay off until you want them.'}`, hero: tall, progress: 0.85, mood: 'thrilled' },
+  ];
+  const scene = scenes[step];
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingTop: 8, height: 52 }}>
+    <Screen edges={['top', 'bottom']}>
+      <View style={{ height: 52, paddingHorizontal: space.screen, flexDirection: 'row', alignItems: 'center' }}>
         {step > 0 && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => setStep(step - 1)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line }}>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>‹</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => setStep(step - 1)} hitSlop={8}
+            style={[{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' }, cardShadow(colors)]}>
+            <View style={{ transform: [{ rotate: '180deg' }] }}>
+              <Icon name="chevron" size={18} color={colors.ink} strokeWidth={2.4} />
+            </View>
           </Pressable>
         )}
-        <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-          {Array.from({ length: STEPS }, (_, index) => (
-            <View key={index} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: index <= step ? colors.blue : colors.line }} />
-          ))}
-        </View>
       </View>
 
-      <View style={{ flex: 1, paddingHorizontal: 24, paddingBottom: 16, justifyContent: 'space-between' }}>
-        {step === 0 && (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-            <View style={{ backgroundColor: colors.sky, borderRadius: 40, padding: 20, borderWidth: 1, borderColor: colors.line }}>
-              <Pip size={220} live />
-            </View>
-            <Text style={{ fontSize: 36, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>Meet Pip</Text>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sub, textAlign: 'center' }}>
-              Your pink axolotl keeps a quiet pond. Each sip fills it a little more.
-            </Text>
-          </View>
-        )}
+      <View style={{ flex: 1, paddingHorizontal: space.screen, gap: space.lg }}>
+        <PondHero progress={scene.progress} width={heroWidth} height={scene.hero}>
+          <Pip size={Math.round(scene.hero * (step === 1 ? 0.72 : 0.66))} mood={scene.mood} live />
+        </PondHero>
+
+        <View style={{ gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink, textAlign: step === 1 ? 'left' : 'center' }}>{scene.title}</Text>
+          <Text style={{ ...type.body, color: colors.sub, textAlign: step === 1 ? 'left' : 'center', lineHeight: 24 }}>{scene.body}</Text>
+        </View>
 
         {step === 1 && (
-          <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-            <Pip size={100} />
-            <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Set your goal</Text>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>Weight and activity set a starting estimate. It is a general guide, not medical advice.</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Less weight" onPress={() => setWeight(weightKg - 1)} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line }}>
-                <Text style={{ fontSize: 34, fontWeight: '800', color: colors.blue }}>−</Text>
+          <View style={{ gap: space.md }}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Less weight" onPress={() => setWeight(weightKg - 1)} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 26, fontWeight: '600', color: colors.blue }}>−</Text>
               </Pressable>
-              <View style={{ minWidth: 140, alignItems: 'center', backgroundColor: colors.card, borderRadius: 28, paddingVertical: 14, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.line }}>
-                <Text style={{ fontSize: 48, fontWeight: '800', color: colors.blue }}>{weightKg}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.sub }}>kg</Text>
+              <View accessible accessibilityLabel={`${weightKg} kilograms, ${goal} milliliters a day`} style={{ alignItems: 'center' }}>
+                <Text style={{ fontSize: 34, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] }}>{`${weightKg} kg`}</Text>
+                <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>{`${goal.toLocaleString()} ml a day`}</Text>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="More weight" onPress={() => setWeight(weightKg + 1)} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 34, fontWeight: '800', color: colors.onPrimary }}>+</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="More weight" onPress={() => setWeight(weightKg + 1)} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onPrimary }}>+</Text>
               </Pressable>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            </Card>
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
               {ACTIVITIES.map((a) => {
                 const selected = activity === a.id;
                 return (
@@ -110,45 +117,37 @@ export function Onboarding() {
                     accessibilityLabel={`${a.label}. ${a.hint}`}
                     accessibilityState={{ selected }}
                     onPress={() => pickActivity(a.id)}
-                    style={{ flex: 1, minHeight: 72, borderRadius: 18, padding: 10, backgroundColor: selected ? colors.blueSoft : colors.card, borderWidth: 2, borderColor: selected ? colors.blue : colors.line, justifyContent: 'center' }}
+                    style={[{ flex: 1, minHeight: 76, borderRadius: 18, padding: 12, backgroundColor: colors.card, borderWidth: 2, borderColor: selected ? colors.blue : 'transparent', justifyContent: 'center', gap: 2 }, cardShadow(colors)]}
                   >
-                    <Text style={{ fontWeight: '800', color: colors.ink, fontSize: 14 }}>{a.label}</Text>
-                    <Text style={{ fontWeight: '600', color: colors.sub, fontSize: 11 }}>{a.hint}</Text>
+                    <Text style={{ ...type.subhead, fontWeight: '600', color: selected ? colors.blue : colors.ink }}>{a.label}</Text>
+                    <Text style={{ ...type.caption, color: colors.sub }}>{a.hint}</Text>
                   </Pressable>
                 );
               })}
-            </View>
-            <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 18, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.line }}>
-              <Text style={{ fontSize: 40, fontWeight: '800', color: colors.ink }}>{goal.toLocaleString()}</Text>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.sub }}>ml suggested today</Text>
             </View>
           </View>
         )}
 
         {step === 2 && (
-          <View style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
-            <Pip size={140} />
-            <Text style={{ fontSize: 32, fontWeight: '800', color: colors.ink }}>Gentle reminders</Text>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.sub }}>A few friendly nudges between when you wake and when you sleep. Nothing after hours.</Text>
-            <View style={{ backgroundColor: colors.card, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderWidth: 1, borderColor: colors.line }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ink, flex: 1 }}>Remind me to sip</Text>
-              <Switch accessibilityLabel="Gentle reminders" value={reminders} onValueChange={setReminders} trackColor={{ false: colors.line, true: colors.blue }} thumbColor={colors.onPrimary} />
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: colors.apricot, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="bell" size={20} color={colors.onPrimary} />
             </View>
-          </View>
+            <Text style={{ ...type.body, fontWeight: '600', color: colors.ink, flex: 1 }}>Remind me to sip</Text>
+            <Switch accessibilityLabel="Gentle reminders" value={reminders} onValueChange={setReminders} trackColor={{ false: colors.line, true: colors.blue }} thumbColor={colors.onPrimary} />
+          </Card>
         )}
+      </View>
 
-        {step === 3 && (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-            <Pip size={200} live />
-            <Text style={{ fontSize: 34, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>You are set</Text>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: colors.sub, textAlign: 'center' }}>
-              {`${goal.toLocaleString()} ml a day. ${reminders ? 'Pip will nudge you gently.' : 'Reminders stay off until you want them.'}`}
-            </Text>
-          </View>
-        )}
-
+      <View style={{ paddingHorizontal: space.screen, paddingBottom: space.sm, gap: space.md }}>
+        <View accessible accessibilityLabel={`Step ${step + 1} of ${STEPS}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+          {Array.from({ length: STEPS }, (_, index) => (
+            <View key={index} style={{ width: index === step ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: index === step ? colors.blue : colors.line }} />
+          ))}
+        </View>
         <Button
           label={step === 3 ? 'Start sipping' : 'Continue'}
+          block
           disabled={saving}
           onPress={() => {
             if (step >= STEPS - 1) { void finish(); return; }
@@ -156,6 +155,6 @@ export function Onboarding() {
           }}
         />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }

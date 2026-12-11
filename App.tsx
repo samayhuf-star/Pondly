@@ -15,22 +15,19 @@ import { initPurchases, isPro, onProChange } from './src/purchases';
 import { initPush } from './src/push';
 import { scheduleReminders } from './src/reminders';
 import { useTheme } from './src/ui/theme';
-import { useFonts } from 'expo-font';
-import { Fredoka_700Bold } from '@expo-google-fonts/fredoka';
-import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+import { Icon, type IconName } from './src/ui/Icon';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'history', label: 'History' },
-  { id: 'pips', label: 'Pips' },
-  { id: 'settings', label: 'Settings' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'today', label: 'Today', icon: 'drop' },
+  { id: 'history', label: 'History', icon: 'chart' },
+  { id: 'pips', label: 'Pips', icon: 'pip' },
+  { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
 function Root() {
   const { colors, scheme } = useTheme();
   const { ready, state, goalToday } = useStore();
-  const [fontsLoaded, fontError] = useFonts({ Fredoka_700Bold, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   const [tab, setTab] = useState<Tab>('today');
   const [forecastOpen, setForecastOpen] = useState(false);
   const [pro, setPro] = useState(false);
@@ -57,7 +54,7 @@ function Root() {
     scheduleReminders(state.profile.wakeHour, state.profile.sleepHour, goalToday, state.log).catch(() => {});
   }, [ready, state.remindersOn, state.profile.wakeHour, state.profile.sleepHour, state.log, goalToday]);
 
-  if (!ready || (!fontsLoaded && !fontError)) {
+  if (!ready) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.blue} accessibilityLabel="Loading Pondly" />
@@ -81,10 +78,11 @@ function Root() {
           />
         )}
       </View>
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line }}>
-        <View style={{ flexDirection: 'row' }} accessibilityRole="tablist">
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: colors.line, shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8 }}>
+        <View style={{ flexDirection: 'row', paddingTop: 6 }} accessibilityRole="tablist">
           {TABS.map((t) => {
             const selected = tab === t.id;
+            const tint = selected ? colors.blue : colors.sub;
             return (
               <Pressable
                 key={t.id}
@@ -92,10 +90,10 @@ function Root() {
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected }}
                 onPress={() => setTab(t.id)}
-                style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}
               >
-                <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: selected ? colors.blue : 'transparent' }} />
-                <Text style={{ fontWeight: '800', fontSize: 14, color: selected ? colors.blue : colors.sub }}>{t.label}</Text>
+                <Icon name={t.icon} size={25} color={tint} strokeWidth={selected ? 2.4 : 1.9} />
+                <Text style={{ fontWeight: selected ? '600' : '500', fontSize: 11, color: tint }}>{t.label}</Text>
               </Pressable>
             );
           })}

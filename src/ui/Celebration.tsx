@@ -66,7 +66,7 @@ export function Celebration({ visible, onDone }: { visible: boolean; onDone: () 
             }}
           />
           <Animated.View style={{ transform: [{ translateY: reduceMotion ? 0 : lift }] }}>
-            <Pip size={210} />
+            <Pip size={210} mood="thrilled" live />
           </Animated.View>
           <Text style={{ fontSize: 32, fontWeight: '800', color: '#F3FFFC', textAlign: 'center' }}>Goal reached</Text>
           <Text style={{ fontSize: 16, fontWeight: '700', color: '#D5F3E8', textAlign: 'center' }}>Pip the axolotl jumped in. The pond is full for today.</Text>

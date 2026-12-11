@@ -1,14 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Modal, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '../ui/Button';
+import { Screen } from '../ui/Screen';
 import { Pip } from '../ui/Pip';
-import { useTheme } from '../ui/theme';
+import { Icon, type IconName } from '../ui/Icon';
+import { cardShadow, space, type, useTheme } from '../ui/theme';
 import { useStore } from '../store';
 import { disableReminders, enableReminders } from '../reminders';
-import { buyLifetime, openCustomerCenter, planState, restore, showPaywall, type PlanState } from '../purchases';
+import { buyLifetime, openCustomerCenter, planState, restore, type PlanState } from '../purchases';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
+import { Paywall } from './Paywall';
+
+interface Row {
+  icon: IconName;
+  tint: string;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  right?: React.ReactNode;
+  danger?: boolean;
+}
 
 export function Settings({
   pro,
@@ -57,25 +68,6 @@ export function Settings({
     }
   };
 
-  const upgrade = async () => {
-    setPaywallOpen(true);
-  };
-
-  const startCheckout = async () => {
-    try {
-      const r = await showPaywall();
-      if (r === 'purchased') {
-        onPro();
-        void planState().then(setPlan);
-        setPaywallOpen(false);
-      } else if (r === 'unavailable') {
-        Alert.alert('Pondly Pro', 'Pro is not available in this build yet.');
-      }
-    } catch {
-      Alert.alert('Pondly Pro', 'Something went wrong opening the paywall. Please try again.');
-    }
-  };
-
   const getLifetime = async () => {
     try {
       const r = await buyLifetime();
@@ -107,96 +99,105 @@ export function Settings({
       },
     ]);
 
-  const card = {
-    backgroundColor: colors.card,
-    borderRadius: 24,
-    padding: 18,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-  } as const;
+  const hydration: Row[] = [
+    { icon: 'target', tint: colors.blue, label: 'Goal today', value: `${goalToday.toLocaleString()} ml` },
+    {
+      icon: 'bell',
+      tint: colors.apricot,
+      label: 'Reminders',
+      right: (
+        <Switch accessibilityLabel="Reminders" value={state.remindersOn} onValueChange={toggle} trackColor={{ false: colors.line, true: colors.blue }} thumbColor={colors.onPrimary} />
+      ),
+    },
+    { icon: 'sun', tint: colors.gold, label: 'Thirst Forecast', value: pro ? 'On' : 'Pro', onPress: onOpenForecast },
+  ];
+  const purchases: Row[] = [
+    ...(pro && !plan.lifetime ? [{ icon: 'crown' as IconName, tint: colors.gold, label: 'Change plan', onPress: () => setPaywallOpen(true) }] : []),
+    ...(plan.payingRecurring ? [{ icon: 'sparkle' as IconName, tint: colors.blue, label: 'Get Lifetime, one payment', onPress: getLifetime }] : []),
+    ...(pro ? [{ icon: 'doc' as IconName, tint: colors.waterDeep, label: 'Manage subscription', onPress: () => void openCustomerCenter() }] : []),
+    { icon: 'restore', tint: colors.waterDeep, label: 'Restore Purchases', onPress: doRestore },
+  ];
+  const about: Row[] = [
+    { icon: 'shield', tint: colors.blue, label: 'Privacy Policy', onPress: () => Linking.openURL(PRIVACY_URL) },
+    { icon: 'doc', tint: colors.sub, label: 'Terms of Use', onPress: () => Linking.openURL(TERMS_URL) },
+    { icon: 'mail', tint: colors.waterDeep, label: 'Contact support', onPress: () => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Pondly%20support`) },
+  ];
+  const data: Row[] = [{ icon: 'trash', tint: colors.danger, label: 'Delete all my data', onPress: confirmReset, danger: true }];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 22, gap: 16, paddingBottom: 40 }}>
-        <Text style={{ fontSize: 28, fontWeight: '800', color: colors.ink }}>Settings</Text>
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg }} showsVerticalScrollIndicator={false}>
+        <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>Settings</Text>
 
-        <View style={card}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Reminders</Text>
-            <Switch
-              accessibilityLabel="Reminders"
-              value={state.remindersOn}
-              onValueChange={toggle}
-              trackColor={{ false: colors.line, true: colors.blue }}
-              thumbColor={colors.onPrimary}
-            />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro free for 7 days'}
+          disabled={pro}
+          onPress={() => setPaywallOpen(true)}
+          style={[{ borderRadius: 24, backgroundColor: colors.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }, cardShadow(colors)]}
+        >
+          <View style={{ width: 76, height: 76, borderRadius: 20, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' }}>
+            <Pip size={70} mood={pro ? 'thrilled' : 'happy'} />
           </View>
-          <Text style={{ color: colors.sub, fontWeight: '600' }}>{`Goal today: ${goalToday.toLocaleString()} ml`}</Text>
-        </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="crown" size={18} color={colors.gold} />
+              <Text style={{ ...type.headline, color: colors.ink }}>Pondly Pro</Text>
+            </View>
+            <Text style={{ ...type.subhead, color: colors.sub }}>{pro ? 'Active. Thank you for supporting Pip!' : 'Goals that follow weather and workouts.'}</Text>
+            {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Try 7 days free</Text>}
+          </View>
+          {!pro && <Icon name="chevron" size={18} color={colors.sub} />}
+        </Pressable>
 
-        <View style={card}>
-          <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Thirst Forecast</Text>
-          <Text style={{ color: colors.sub, fontWeight: '600' }}>Adapt today&apos;s goal to weather and workouts.</Text>
-          <Button label="Open Forecast" kind="soft" onPress={onOpenForecast} />
-        </View>
+        <Group title="Hydration" rows={hydration} />
+        <Group title="Purchases" rows={purchases} footer="Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />
+        <Group title="About" rows={about} />
+        <Group rows={data} />
 
-        <View style={card}>
-          <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Pondly Pro</Text>
-          <Text style={{ color: colors.sub, fontWeight: '600' }}>
-            {pro ? 'Active. Thank you!' : 'Thirst Forecast on your daily goal, with a calm Pro experience.'}
-          </Text>
-          {!pro && <Button label="See Pondly Pro" onPress={upgrade} />}
-          {pro && !plan.lifetime && <Button label="Change plan" kind="soft" onPress={upgrade} />}
-          {plan.payingRecurring && <Button label="Get Lifetime, one payment" onPress={getLifetime} />}
-          {pro && <Button label="Manage subscription" onPress={openCustomerCenter} />}
-          <Button label="Restore Purchases" kind="soft" onPress={doRestore} />
-          <Text style={{ color: colors.sub, fontSize: 12, lineHeight: 17 }}>
-            Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown on the Pro screen until you cancel.
-            Cancel any time in your Apple ID subscription settings, at least 24 hours before the period ends.
-          </Text>
-        </View>
-
-        <View style={card}>
-          <Button label="Privacy Policy" kind="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} />
-          <Button label="Terms of Use" kind="ghost" onPress={() => Linking.openURL(TERMS_URL)} />
-          <Button label="Contact support" kind="ghost" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Pondly%20support`)} />
-          <Button label="Delete all my data" kind="ghost" onPress={confirmReset} />
-        </View>
+        <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>Pondly 1.0.0</Text>
       </ScrollView>
 
       <Modal visible={paywallOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywallOpen(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
-          <ScrollView contentContainerStyle={{ padding: 22, gap: 16, paddingBottom: 40 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontSize: 28, fontWeight: '800', color: colors.ink }}>Pondly Pro</Text>
-              <Button label="Close" kind="soft" onPress={() => setPaywallOpen(false)} />
-            </View>
-            <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-              <Pip size={140} live />
-              <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>Let Pip adapt your pond</Text>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub, textAlign: 'center' }}>
-                Unlock Thirst Forecast so today&apos;s goal follows heat and workouts.
-              </Text>
-            </View>
-            <View style={card}>
-              <Text style={{ fontWeight: '800', fontSize: 16, color: colors.ink }}>Plans</Text>
-              <Text style={{ color: colors.ink, fontWeight: '700' }}>Weekly — $2.99</Text>
-              <Text style={{ color: colors.ink, fontWeight: '700' }}>Monthly — $5.99</Text>
-              <Text style={{ color: colors.ink, fontWeight: '700' }}>Annual — $29.99</Text>
-              <Text style={{ color: colors.sub, fontWeight: '600', fontSize: 13, lineHeight: 18 }}>
-                7-day free trial on subscriptions. After the trial, payment is charged to your Apple ID and the plan renews automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in Settings → Apple ID → Subscriptions.
-              </Text>
-            </View>
-            <Button label="Start free trial" onPress={startCheckout} />
-            <Button label="Restore Purchases" kind="soft" onPress={doRestore} />
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, flexWrap: 'wrap' }}>
-              <Button label="Terms of Use" kind="ghost" onPress={() => Linking.openURL(TERMS_URL)} />
-              <Button label="Privacy Policy" kind="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} />
-            </View>
-          </ScrollView>
-        </SafeAreaView>
+        <Paywall onClose={() => setPaywallOpen(false)} onPro={() => { onPro(); void planState().then(setPlan); }} />
       </Modal>
-    </SafeAreaView>
+    </Screen>
+  );
+}
+
+function Group({ title, rows, footer }: { title?: string; rows: Row[]; footer?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      {title && <Text style={{ ...type.caption, color: colors.sub, textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: space.md }}>{title}</Text>}
+      <View style={[{ backgroundColor: colors.card, borderRadius: 20 }, cardShadow(colors)]}>
+        {rows.map((row, index) => {
+          const content = (
+            <>
+              <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: row.tint, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={row.icon} size={17} color={colors.onPrimary} strokeWidth={2.2} />
+              </View>
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 52, borderTopWidth: index === 0 ? 0 : 0.5, borderTopColor: colors.line, paddingRight: space.md, gap: 8 }}>
+                <Text style={{ ...type.body, flex: 1, color: row.danger ? colors.danger : colors.ink }}>{row.label}</Text>
+                {row.value && <Text style={{ ...type.body, color: colors.sub }}>{row.value}</Text>}
+                {row.right}
+                {row.onPress && !row.right && <Icon name="chevron" size={16} color={colors.sub} />}
+              </View>
+            </>
+          );
+          const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingLeft: space.md };
+          return row.onPress ? (
+            <Pressable key={row.label} accessibilityRole="button" accessibilityLabel={row.label} onPress={row.onPress} style={({ pressed }) => [rowStyle, { opacity: pressed ? 0.6 : 1 }]}>
+              {content}
+            </Pressable>
+          ) : (
+            <View key={row.label} accessible={!row.right} accessibilityLabel={row.value ? `${row.label}, ${row.value}` : undefined} style={rowStyle}>
+              {content}
+            </View>
+          );
+        })}
+      </View>
+      {footer && <Text style={{ ...type.caption, color: colors.sub, marginHorizontal: space.md, lineHeight: 18 }}>{footer}</Text>}
+    </View>
   );
 }

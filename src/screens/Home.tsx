@@ -1,25 +1,36 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, Share, TextInput, useWindowDimensions, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Text } from '../ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pip } from '../ui/Pip';
-import { Pond } from '../ui/Pond';
+import { Screen } from '../ui/Screen';
+import { Pip, pipMoodFor } from '../ui/Pip';
+import { PondHero } from '../ui/PondHero';
 import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Icon } from '../ui/Icon';
 import { Celebration } from '../ui/Celebration';
-import { useTheme } from '../ui/theme';
+import { cardShadow, space, type, useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
-import { moodFor, type Mood } from '../logic/vitality';
+import { moodFor } from '../logic/vitality';
 import { shouldCelebrateGoal } from '../logic/celebration';
 import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
 const AMOUNTS = [150, 250, 350, 500];
 
-function moodLabel(mood: Mood, done: boolean): { title: string; a11y: string } {
-  if (done || mood === 'thrilled') return { title: 'Pip is happy — pond is full', a11y: 'Pip is happy' };
-  if (mood === 'sleeping') return { title: 'Pip is sleepy', a11y: 'Pip is sleepy' };
-  if (mood === 'parched' || mood === 'thirsty') return { title: 'Pip is thirsty', a11y: 'Pip is thirsty' };
-  return { title: 'Pip is happy', a11y: 'Pip is happy' };
+const MOOD_LINE = {
+  happy: 'Pip is happy and swimming',
+  sleepy: 'Pip is sleepy. Rest well',
+  thirsty: 'Pip is thirsty. Time for a sip',
+  thrilled: 'Pond is full. Pip is thrilled',
+} as const;
+
+function greeting(d: Date): string {
+  const h = d.getHours();
+  if (h < 5) return 'Good night';
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
 }
 
 function sipClock(t: number): string {
@@ -32,6 +43,7 @@ function sipClock(t: number): string {
 
 export function Home() {
   const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
   const { state, todayKey, goalToday, baseGoal, streak, chestReady, claimChest, addWater, undoLast } = useStore();
   const [prize, setPrize] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
@@ -59,19 +71,29 @@ export function Home() {
 
   const dismissCelebration = useCallback(() => setCelebrating(false), []);
   const progress = goalToday > 0 ? ml / goalToday : 0;
+  const percent = Math.min(100, Math.round(progress * 100));
   const done = ml >= goalToday && goalToday > 0;
-  const pip = SKINS.find((skin) => skin.id === state.activePip) ?? SKINS[0];
-  const mood = moodFor({
-    ml,
-    goalMl: goalToday,
-    now,
-    wakeHour: state.profile.wakeHour,
-    sleepHour: state.profile.sleepHour,
-    lastSipT: entries.length ? entries[entries.length - 1].t : undefined,
-  });
-  const moodCopy = moodLabel(mood, done);
-  const recent = [...entries].reverse().slice(0, 6);
-  const streakLabel = streak === 1 ? '1 day streak' : `${streak} day streak`;
+  const skin = SKINS.find((s) => s.id === state.activePip) ?? SKINS[0];
+  const mood = pipMoodFor(
+    moodFor({
+      ml,
+      goalMl: goalToday,
+      now,
+      wakeHour: state.profile.wakeHour,
+      sleepHour: state.profile.sleepHour,
+      lastSipT: entries.length ? entries[entries.length - 1].t : undefined,
+    }),
+    done,
+  );
+  const recent = [...entries].reverse().slice(0, 4);
+  const left = Math.max(0, goalToday - ml);
+  const heroWidth = width - space.screen * 2;
+  const heroHeight = Math.round(Math.max(280, Math.min(420, height * 0.4)));
+
+  const sip = (amount: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    addWater(amount);
+  };
 
   const submitCustom = () => {
     const n = Math.round(Number(customText.replace(/[^0-9.]/g, '')));
@@ -79,100 +101,79 @@ export function Home() {
       Alert.alert('Try again', 'Enter an amount between 1 and 5,000 ml.');
       return;
     }
-    addWater(n);
+    sip(n);
     setCustomText('');
     setCustomOpen(false);
   };
 
-  const openCustom = () => {
-    setCustomText('');
-    setCustomOpen(true);
-  };
-
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 8, paddingBottom: 36, gap: 22, alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignSelf: 'stretch', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 28, fontWeight: '800', color: colors.ink }}>Today</Text>
-          <View accessibilityLabel={streakLabel} style={{ backgroundColor: colors.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: colors.line }}>
-            <Text style={{ fontWeight: '800', fontSize: 14, color: colors.ink }}>{streakLabel}</Text>
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ ...type.caption, color: colors.sub, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+              {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            </Text>
+            <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>{greeting(now)}</Text>
+          </View>
+          <View accessibilityLabel={`${streak} day streak`} style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 12, height: 36 }, cardShadow(colors)]}>
+            <Icon name="flame" size={18} color={colors.apricot} />
+            <Text style={{ ...type.headline, color: colors.ink }}>{streak}</Text>
           </View>
         </View>
 
-        <View style={{ alignSelf: 'stretch', backgroundColor: colors.sky, borderRadius: 32, paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center', gap: 12, borderWidth: 1, borderColor: colors.line }}>
-          <Pond progress={progress} size={280}>
-            <Pip body={pip.body} belly={pip.belly} gill={pip.gill} size={210} live sipKey={entries.length} />
-          </Pond>
-          <Text accessibilityLabel={moodCopy.a11y} style={{ fontSize: 16, fontWeight: '800', color: mood === 'sleeping' ? colors.sub : colors.mint }}>
-            {moodCopy.title}
+        <PondHero progress={progress} width={heroWidth} height={heroHeight}>
+          <Pip body={skin.body} belly={skin.belly} gill={skin.gill} size={Math.round(heroHeight * 0.68)} mood={mood} gear={state.equippedGear} live sipKey={entries.length} />
+        </PondHero>
+
+        <View accessible accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters, ${percent} percent. ${MOOD_LINE[mood]}.`} style={{ alignItems: 'center', gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text style={{ fontSize: 44, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] }}>{ml.toLocaleString()}</Text>
+            <Text style={{ ...type.title2, color: colors.sub }}>{`/ ${goalToday.toLocaleString()} ml`}</Text>
+          </View>
+          <Text style={{ ...type.subhead, color: colors.sub }}>
+            {done ? MOOD_LINE.thrilled : `${MOOD_LINE[mood]} · ${left.toLocaleString()} ml to go`}
           </Text>
-          <View accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters`} style={{ alignItems: 'center', gap: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-              <Text style={{ fontSize: 52, fontWeight: '800', color: colors.ink, lineHeight: 58 }}>{ml.toLocaleString()}</Text>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.sub, marginBottom: 8 }}>{`/ ${goalToday.toLocaleString()} ml`}</Text>
-            </View>
-            {goalToday !== baseGoal && (
-              <Text style={{ fontSize: 13, fontWeight: '700', color: colors.sub }}>{`Adjusted from ${baseGoal.toLocaleString()} ml`}</Text>
-            )}
-          </View>
+          {goalToday !== baseGoal && <Text style={{ ...type.caption, color: colors.sub }}>{`Adjusted from ${baseGoal.toLocaleString()} ml for today`}</Text>}
         </View>
 
-        <View style={{ alignSelf: 'stretch', gap: 10 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>Quick add</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {AMOUNTS.map((amount) => (
-              <Button
-                key={amount}
-                label={`+${amount}`}
-                kind="soft"
-                onPress={() => addWater(amount)}
-                style={{ flexGrow: 1, flexBasis: '40%', paddingHorizontal: 6, minHeight: 56 }}
-              />
-            ))}
-            <Button label="Custom" kind="primary" onPress={openCustom} style={{ flexGrow: 1, flexBasis: '100%' }} />
-          </View>
-        </View>
-
-        {customOpen && (
-          <View style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.line }}>
-            <Text style={{ fontWeight: '800', fontSize: 17, color: colors.ink }}>Custom amount (ml)</Text>
-            <TextInput
-              accessibilityLabel="Custom milliliters"
-              keyboardType="number-pad"
-              value={customText}
-              onChangeText={setCustomText}
-              placeholder="e.g. 200"
-              placeholderTextColor={colors.sub}
-              style={{ minHeight: 48, borderRadius: 16, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, color: colors.ink, fontWeight: '700', fontSize: 18 }}
-            />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button label="Cancel" kind="ghost" onPress={() => setCustomOpen(false)} style={{ flex: 1 }} />
-              <Button label="Add" onPress={submitCustom} style={{ flex: 1 }} />
-            </View>
-          </View>
-        )}
-
-        <View style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12, borderWidth: 1, borderColor: colors.line }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ink }}>Recent sips</Text>
-          {recent.length === 0 && <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>Nothing logged yet. A glass is a good start.</Text>}
-          {recent.map((entry, index) => (
-            <View key={`${entry.t}-${index}`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.ink }}>{`${entry.ml.toLocaleString()} ml`}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>{sipClock(entry.t)}</Text>
-            </View>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          {AMOUNTS.map((amount) => (
+            <Pressable
+              key={amount}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${amount} milliliters`}
+              onPress={() => sip(amount)}
+              style={({ pressed }) => [{ flex: 1, height: 64, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale: pressed ? 0.96 : 1 }] }, cardShadow(colors)]}
+            >
+              <Icon name="drop" size={18} color={colors.waterDeep} />
+              <Text style={{ ...type.headline, color: colors.ink }}>{`+${amount}`}</Text>
+            </Pressable>
           ))}
         </View>
+        <Button label="Custom amount" kind="soft" size="md" icon="plus" onPress={() => { setCustomText(''); setCustomOpen(true); }} />
 
-        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {entries.length > 0 && <Button label="Undo last" kind="ghost" onPress={undoLast} />}
-          {done && (
-            <Button
-              label="Share my goal"
-              kind="primary"
-              onPress={() => Share.share({ message: `I hit my ${goalToday.toLocaleString()} ml water goal today with Pip in Pondly. ${streak}-day streak.` })}
-            />
-          )}
-        </View>
+        <Card style={{ gap: space.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ ...type.headline, color: colors.ink }}>Recent drinks</Text>
+            {entries.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Undo last drink" onPress={undoLast} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon name="undo" size={16} color={colors.blue} />
+                <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Undo</Text>
+              </Pressable>
+            )}
+          </View>
+          {recent.length === 0 && <Text style={{ ...type.callout, color: colors.sub }}>Nothing logged yet. A glass of water is a great start.</Text>}
+          {recent.map((entry, index) => (
+            <View key={`${entry.t}-${index}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderTopWidth: index === 0 ? 0 : 0.5, borderTopColor: colors.line }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="drop" size={18} color={colors.blue} />
+              </View>
+              <Text style={{ ...type.body, color: colors.ink, flex: 1 }}>{`Water · ${entry.ml.toLocaleString()} ml`}</Text>
+              <Text style={{ ...type.subhead, color: colors.sub }}>{sipClock(entry.t)}</Text>
+            </View>
+          ))}
+        </Card>
 
         {(chestReady || prize) && (
           <Pressable
@@ -183,14 +184,55 @@ export function Home() {
               const reward = claimChest();
               if (reward) setPrize(reward.gearId ? `${gearById(reward.gearId)?.name ?? 'New gear'} and ${reward.xp} XP` : `${reward.xp} bonus XP`);
             }}
-            style={{ alignSelf: 'stretch', backgroundColor: colors.card, borderRadius: 24, padding: 16, alignItems: 'center', gap: 4, borderWidth: 2, borderColor: chestReady ? colors.water : colors.line }}
           >
-            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.ink }}>{chestReady ? 'Daily chest ready' : 'Chest opened'}</Text>
-            {prize && <Text style={{ fontSize: 15, fontWeight: '700', color: colors.sub }}>{`You got ${prize}`}</Text>}
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.pinkSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="gift" size={22} color={colors.danger} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...type.headline, color: colors.ink }}>{chestReady ? 'Daily chest ready' : 'Chest opened'}</Text>
+                <Text style={{ ...type.subhead, color: colors.sub }}>{prize ? `You got ${prize}` : 'Tap to open your reward'}</Text>
+              </View>
+            </Card>
           </Pressable>
         )}
+
+        {done && (
+          <Button
+            label="Share my goal"
+            kind="soft"
+            size="md"
+            onPress={() => Share.share({ message: `I hit my ${goalToday.toLocaleString()} ml water goal today with Pip in Pondly. ${streak}-day streak.` })}
+          />
+        )}
       </ScrollView>
+
+      <Modal visible={customOpen} transparent animationType="fade" onRequestClose={() => setCustomOpen(false)}>
+        <Pressable accessibilityLabel="Close custom amount" onPress={() => setCustomOpen(false)} style={{ flex: 1, backgroundColor: colors.scrim, justifyContent: 'center', padding: space.lg }}>
+          <Pressable onPress={() => {}}>
+            <Card style={{ gap: space.md, padding: space.lg }}>
+              <Text style={{ ...type.title2, color: colors.ink }}>Custom amount</Text>
+              <TextInput
+                accessibilityLabel="Custom milliliters"
+                keyboardType="number-pad"
+                autoFocus
+                value={customText}
+                onChangeText={setCustomText}
+                onSubmitEditing={submitCustom}
+                placeholder="200"
+                placeholderTextColor={colors.sub}
+                style={{ height: 56, borderRadius: 16, backgroundColor: colors.bg, paddingHorizontal: 16, color: colors.ink, fontSize: 22, fontWeight: '600' }}
+              />
+              <Text style={{ ...type.caption, color: colors.sub }}>Milliliters, between 1 and 5,000.</Text>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
+                <Button label="Cancel" kind="ghost" size="md" onPress={() => setCustomOpen(false)} />
+                <Button label="Add" size="md" onPress={submitCustom} />
+              </View>
+            </Card>
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Celebration visible={celebrating} onDone={dismissCelebration} />
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Screen } from '../ui/Screen';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
 import { forecastGoal, reminderTimes, reminderCountFor, formatReminderTime } from '../logic/hydration';
@@ -48,11 +48,11 @@ export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <Screen>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Thirst Forecast</Text>
-          {onClose ? <Button label="Done" kind="soft" onPress={onClose} /> : null}
+          {onClose ? <Button label="Done" kind="soft" size="md" onPress={onClose} /> : null}
         </View>
         <View style={{ backgroundColor: colors.banner, borderRadius: 24, padding: 20, gap: 6 }}>
           {status === 'loading' && <Text style={{ fontWeight: '800', color: colors.ink, fontSize: 18 }}>Checking today&apos;s weather…</Text>}
@@ -67,9 +67,9 @@ export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
               <Text style={{ fontWeight: '800', color: colors.ink, fontSize: 18 }}>{status === 'denied' ? 'Location is off' : "Couldn't get the weather"}</Text>
               <Text style={{ color: colors.bannerInk, fontWeight: '600' }}>{status === 'denied' ? 'Allow location while using the app to adapt your goal to the weather. You can also set a temperature below.' : 'Check your connection, or set a temperature below.'}</Text>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
-                <Button label="Try again" kind="soft" onPress={() => { setStatus('loading'); load(); }} />
+                <Button label="Try again" kind="soft" size="md" onPress={() => { setStatus('loading'); load(); }} />
                 {[25, 30, 35, 40].map((t) => (
-                  <Button key={t} label={`${t}°C`} kind={tempC === t ? 'primary' : 'soft'} onPress={() => setTempC(t)} style={{ minWidth: 70 }} />
+                  <Button key={t} label={`${t}°C`} kind={tempC === t ? 'primary' : 'soft'} size="md" onPress={() => setTempC(t)} style={{ minWidth: 70 }} />
                 ))}
               </View>
             </>
@@ -85,7 +85,7 @@ export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
           <Text style={{ color: colors.sub, fontWeight: '700', marginTop: 12 }}>Workout minutes today</Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             {[0, 20, 40, 60].map((m) => (
-              <Button key={m} label={m === 0 ? 'None' : `${m} min`} kind={workout === m ? 'primary' : 'soft'} onPress={() => setWorkout(m)} style={{ minWidth: 76 }} />
+              <Button key={m} label={m === 0 ? 'None' : `${m} min`} kind={workout === m ? 'primary' : 'soft'} size="md" onPress={() => setWorkout(m)} style={{ minWidth: 76 }} />
             ))}
           </View>
         </View>
@@ -115,6 +115,6 @@ export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
