@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Pondly App Store Screens</title>
+<style>
+  :root {
+    --bg:#FFF5F8; --sky:#E6F7F4; --card:#fff; --ink:#1A2430; --sub:#4E5F6D;
+    --blue:#0A6B64; --blueSoft:#FFE0EB; --water:#5BBFCB; --line:#F0D6DE; --mint:#0F7A6E;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Nunito", "Avenir Next", system-ui, sans-serif; background:#111; color:var(--ink); }
+  .stage { display:flex; gap:24px; padding:24px; flex-wrap:wrap; align-items:flex-start; }
+  .phone {
+    width: 430px; height: 932px; background: var(--bg); border-radius: 44px;
+    overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    border: 10px solid #1a1a1a; display:none; flex-direction:column;
+  }
+  .phone.show { display:flex; }
+  .status { height:54px; padding:14px 28px 0; display:flex; justify-content:space-between; font-weight:800; font-size:15px; }
+  .content { flex:1; overflow:hidden; padding: 8px 22px 12px; display:flex; flex-direction:column; gap:14px; }
+  .tabs {
+    height: 72px; background:var(--card); border-top:1px solid var(--line);
+    display:flex; padding-bottom:10px;
+  }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:13px; color:var(--sub); }
+  .tab.on { color:var(--blue); }
+  .tab .dot { width:28px; height:4px; border-radius:2px; background:transparent; }
+  .tab.on .dot { background:var(--blue); }
+  h1 { margin:0; font-size:28px; font-weight:800; }
+  .sub { color:var(--sub); font-weight:700; font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:16px; }
+  .sky { background:var(--sky); border:1px solid var(--line); border-radius:32px; padding:18px 14px; text-align:center; }
+  .pond {
+    width:260px; height:260px; margin:0 auto 10px; border-radius:50%;
+    background: linear-gradient(180deg, var(--blueSoft) 35%, var(--water) 35%);
+    border:3px solid var(--line); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+  }
+  .pond::after { content:""; position:absolute; left:0; right:0; bottom:0; height:55%; background:var(--water); opacity:.9; }
+  .pip {
+    width:170px; height:170px; border-radius:50% 50% 46% 46%; background:#F7A8C4; position:relative; z-index:1;
+    box-shadow: inset 0 -18px 0 #FCE4EC;
+  }
+  .pip::before, .pip::after {
+    content:""; position:absolute; top:18px; width:28px; height:56px; background:#F7A8C4; border-radius:40px;
+  }
+  .pip::before { left:-18px; box-shadow: 0 22px 0 #F7A8C4, 0 44px 0 #F7A8C4; }
+  .pip::after { right:-18px; box-shadow: 0 22px 0 #F7A8C4, 0 44px 0 #F7A8C4; }
+  .eye { position:absolute; top:62px; width:10px; height:10px; background:#1A2430; border-radius:50%; z-index:2; }
+  .eye.l { left:52px; } .eye.r { right:52px; }
+  .smile { position:absolute; left:50%; bottom:52px; width:36px; height:16px; border:3px solid #1A2430; border-top:0; border-radius:0 0 20px 20px; transform:translateX(-50%); z-index:2; }
+  .ml { font-size:48px; font-weight:800; line-height:1; }
+  .ml span { font-size:16px; color:var(--sub); font-weight:800; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn {
+    flex:1 1 40%; min-height:52px; border-radius:26px; border:0; font-weight:800; font-size:17px;
+    background:var(--blueSoft); color:var(--blue); display:flex; align-items:center; justify-content:center;
+  }
+  .btn.primary { background:var(--blue); color:#fff; flex-basis:100%; }
+  .btn.ghost { background:transparent; color:var(--blue); }
+  .chip { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:8px 14px; font-weight:800; font-size:14px; }
+  .bars { display:flex; align-items:flex-end; gap:8px; height:180px; }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
+  .bar-track { width:72%; max-width:28px; height:160px; position:relative; display:flex; align-items:flex-end; justify-content:center; }
+  .goal { position:absolute; bottom:0; width:100%; background:var(--blueSoft); border-radius:12px; }
+  .fill { width:100%; background:var(--blue); border-radius:12px; position:relative; z-index:1; }
+  .day { font-size:12px; font-weight:800; color:var(--sub); }
+  .day.today { color:var(--blue); }
+  .skin {
+    width:47%; background:var(--card); border:2px solid var(--line); border-radius:24px; padding:12px; text-align:center;
+  }
+  .skin.on { border-color:var(--blue); }
+  .mini-pip { width:78px; height:78px; margin:0 auto 6px; border-radius:50%; }
+  .switch {
+    width:52px; height:32px; border-radius:16px; background:var(--blue); position:relative;
+  }
+  .switch::after { content:""; position:absolute; top:3px; right:3px; width:26px; height:26px; border-radius:50%; background:#fff; }
+  .center { text-align:center; }
+  .big { font-size:34px; font-weight:800; }
+  .progress { display:flex; gap:8px; margin-bottom:8px; }
+  .progress i { flex:1; height:8px; border-radius:4px; background:var(--line); }
+  .progress i.on { background:var(--blue); }
+  .price { font-weight:700; margin:4px 0; }
+  .legal { font-size:12px; color:var(--sub); line-height:1.4; font-weight:600; }
+  .header-row { display:flex; justify-content:space-between; align-items:center; }
+  .sip-row { display:flex; justify-content:space-between; font-weight:800; margin-top:8px; }
+  .sip-row span:last-child { color:var(--sub); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+<!-- TODAY -->
+<section class="phone show" id="today" data-name="01-today">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content">
+    <div class="header-row"><h1>Today</h1><div class="chip">3 day streak</div></div>
+    <div class="sky">
+      <div class="pond"><div class="pip"><i class="eye l"></i><i class="eye r"></i><i class="smile"></i></div></div>
+      <div style="font-weight:800;color:var(--mint);margin-bottom:6px">Pip is happy</div>
+      <div class="ml">1,250 <span>/ 2,500 ml</span></div>
+    </div>
+    <div style="font-weight:800">Quick add</div>
+    <div class="row">
+      <div class="btn">+150</div><div class="btn">+250</div>
+      <div class="btn">+350</div><div class="btn">+500</div>
+      <div class="btn primary">Custom</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;font-size:18px">Recent sips</div>
+      <div class="sip-row"><span>250 ml</span><span>9:12 AM</span></div>
+      <div class="sip-row"><span>500 ml</span><span>8:04 AM</span></div>
+      <div class="sip-row"><span>500 ml</span><span>7:30 AM</span></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab on"><div class="dot"></div>Today</div>
+    <div class="tab"><div class="dot"></div>History</div>
+    <div class="tab"><div class="dot"></div>Pips</div>
+    <div class="tab"><div class="dot"></div>Settings</div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="phone" id="history" data-name="02-history">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content">
+    <h1>History</h1>
+    <div class="sub">Your last seven days with Pip.</div>
+    <div class="card">
+      <div class="bars">
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:55%"></div></div><div class="day">Sun</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:70%"></div></div><div class="day">Mon</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:40%"></div></div><div class="day">Tue</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:85%"></div></div><div class="day">Wed</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:60%"></div></div><div class="day">Thu</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:95%"></div></div><div class="day">Fri</div></div>
+        <div class="bar-col"><div class="bar-track"><div class="goal" style="height:70%"></div><div class="fill" style="height:50%"></div></div><div class="day today">Sat</div></div>
+      </div>
+      <div class="header-row" style="margin-top:10px"><strong>4/7 goals hit</strong><span class="sub">14,200 ml</span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:800;font-size:18px;margin-bottom:8px">This week</div>
+      <div class="sip-row"><span style="color:var(--blue)">Today</span><span>1,250 / 2,500 ml</span></div>
+      <div class="sip-row"><span>Fri</span><span>2,400 / 2,500 ml</span></div>
+      <div class="sip-row"><span>Thu</span><span>1,800 / 2,500 ml</span></div>
+    </div>
+    <div class="sky" style="text-align:left;border-radius:24px">
+      <div style="font-weight:800">3 day streak</div>
+      <div class="sub" style="margin-top:4px">Keep sipping so Pip stays happy in the pond.</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab"><div class="dot"></div>Today</div>
+    <div class="tab on"><div class="dot"></div>History</div>
+    <div class="tab"><div class="dot"></div>Pips</div>
+    <div class="tab"><div class="dot"></div>Settings</div>
+  </div>
+</section>
+
+<!-- PIPS -->
+<section class="phone" id="pips" data-name="03-pips">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content">
+    <h1>Pips</h1>
+    <div class="sub">2 of 6 axolotl skins collected</div>
+    <div style="font-weight:800;font-size:18px;margin-top:4px">Gear</div>
+    <div class="row">
+      <div class="chip" style="opacity:.5">Leaf hat (locked)</div>
+      <div class="chip" style="border-color:var(--blue)">Bubble (on)</div>
+    </div>
+    <div style="font-weight:800;font-size:18px;margin-top:8px">Skins</div>
+    <div class="row">
+      <div class="skin on"><div class="mini-pip" style="background:#F7A8C4"></div><strong>Pip</strong><div class="sub">In your pond</div></div>
+      <div class="skin"><div class="mini-pip" style="background:#7ED6C1"></div><strong>Minty</strong><div class="sub">Tap to use</div></div>
+      <div class="skin" style="opacity:.55"><div class="mini-pip" style="background:#C9D6DF"></div><strong>Goldie</strong><div class="sub">Unlock: streak</div></div>
+      <div class="skin" style="opacity:.55"><div class="mini-pip" style="background:#C9D6DF"></div><strong>Lilac</strong><div class="sub">Unlock: chest</div></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab"><div class="dot"></div>Today</div>
+    <div class="tab"><div class="dot"></div>History</div>
+    <div class="tab on"><div class="dot"></div>Pips</div>
+    <div class="tab"><div class="dot"></div>Settings</div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="phone" id="settings" data-name="04-settings">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content">
+    <h1>Settings</h1>
+    <div class="card">
+      <div class="header-row"><strong style="font-size:17px">Reminders</strong><div class="switch"></div></div>
+      <div class="sub" style="margin-top:8px">Goal today: 2,500 ml</div>
+    </div>
+    <div class="card">
+      <strong style="font-size:17px">Thirst Forecast</strong>
+      <div class="sub" style="margin:8px 0">Adapt today's goal to weather and workouts.</div>
+      <div class="btn">Open Forecast</div>
+    </div>
+    <div class="card">
+      <strong style="font-size:17px">Pondly Pro</strong>
+      <div class="sub" style="margin:8px 0">Thirst Forecast on your daily goal, with a calm Pro experience.</div>
+      <div class="btn primary" style="margin-bottom:8px">See Pondly Pro</div>
+      <div class="btn">Restore Purchases</div>
+      <p class="legal" style="margin-top:10px">Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown on the Pro screen until you cancel.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab"><div class="dot"></div>Today</div>
+    <div class="tab"><div class="dot"></div>History</div>
+    <div class="tab"><div class="dot"></div>Pips</div>
+    <div class="tab on"><div class="dot"></div>Settings</div>
+  </div>
+</section>
+
+<!-- PAYWALL -->
+<section class="phone" id="paywall" data-name="05-paywall">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content">
+    <div class="header-row"><h1>Pondly Pro</h1><div class="btn" style="flex:0;padding:0 16px;min-height:40px">Close</div></div>
+    <div class="center" style="padding:8px 0">
+      <div class="pond" style="width:160px;height:160px"><div class="pip" style="width:110px;height:110px"><i class="eye l" style="top:40px;left:34px"></i><i class="eye r" style="top:40px;right:34px"></i><i class="smile" style="bottom:34px"></i></div></div>
+      <div class="big" style="margin-top:8px">Let Pip adapt your pond</div>
+      <div class="sub">Unlock Thirst Forecast so today's goal follows heat and workouts.</div>
+    </div>
+    <div class="card">
+      <strong>Plans</strong>
+      <div class="price">Weekly — $2.99</div>
+      <div class="price">Monthly — $5.99</div>
+      <div class="price">Annual — $29.99</div>
+      <p class="legal">7-day free trial on subscriptions. After the trial, payment is charged to your Apple ID and the plan renews automatically unless you cancel at least 24 hours before the end of the current period.</p>
+    </div>
+    <div class="btn primary">Start free trial</div>
+    <div class="btn">Restore Purchases</div>
+    <div class="row" style="justify-content:center">
+      <div class="btn ghost" style="flex:0">Terms of Use</div>
+      <div class="btn ghost" style="flex:0">Privacy Policy</div>
+    </div>
+  </div>
+</section>
+
+<!-- ONBOARDING -->
+<section class="phone" id="onboarding" data-name="06-onboarding-meet-pip">
+  <div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="content" style="justify-content:space-between;padding-top:20px">
+    <div class="progress"><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="center" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+      <div class="sky" style="padding:20px;border-radius:40px">
+        <div class="pond" style="margin:0"><div class="pip"><i class="eye l"></i><i class="eye r"></i><i class="smile"></i></div></div>
+      </div>
+      <div class="big">Meet Pip</div>
+      <div class="sub" style="max-width:320px">Your pink axolotl keeps a quiet pond. Each sip fills it a little more.</div>
+    </div>
+    <div class="btn primary">Continue</div>
+  </div>
+</section>
+
+</div>
+<script>
+  // show all for batch capture by toggling via query ?screen=
+  const params = new URLSearchParams(location.search);
+  const screen = params.get('screen');
+  if (screen) {
+    document.querySelectorAll('.phone').forEach(p => p.classList.remove('show'));
+    const el = document.getElementById(screen) || document.querySelector(`[data-name="${screen}"]`);
+    if (el) el.classList.add('show');
+  } else {
+    document.querySelectorAll('.phone').forEach(p => p.classList.add('show'));
+  }
+</script>
+</body>
+</html>
