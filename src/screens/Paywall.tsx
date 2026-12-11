@@ -13,9 +13,9 @@ import { PRIVACY_URL, TERMS_URL } from '../config';
 type PlanId = 'annual' | 'monthly';
 
 const BENEFITS: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'sun', title: 'Goal follows the weather', body: 'Hot day? Thirst Forecast raises today’s goal for you.' },
-  { icon: 'dumbbell', title: 'Extra water for workouts', body: 'Log a workout and Pip adds what you sweat out.' },
-  { icon: 'bell', title: 'Smarter reminders', body: 'Reminders re-time themselves to your new goal.' },
+  { icon: 'sun', title: 'Goal follows the weather', body: 'Hot days raise today’s goal automatically.' },
+  { icon: 'dumbbell', title: 'Extra water for workouts', body: 'Log a workout and Pip adds what you sweat.' },
+  { icon: 'bell', title: 'Smarter reminders', body: 'Nudges re-time to match your new goal.' },
 ];
 
 const PLANS: { id: PlanId; name: string; price: string; detail: string; badge?: string }[] = [

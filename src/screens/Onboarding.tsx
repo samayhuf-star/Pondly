@@ -60,8 +60,8 @@ export function Onboarding() {
   };
 
   const heroWidth = width - space.screen * 2;
-  const tall = Math.round(Math.min(440, height * 0.46));
-  const short = Math.round(Math.min(260, height * 0.26));
+  const tall = Math.round(Math.min(460, height * 0.48));
+  const short = Math.round(Math.min(300, height * 0.3));
   const scenes: { title: string; body: string; hero: number; progress: number; mood: PipMood; gear?: string[] }[] = [
     { title: 'Meet Pip', body: 'Your pink axolotl lives in a little pond. Every sip you log fills it up.', hero: tall, progress: 0.55, mood: 'happy' },
     { title: 'Your daily goal', body: 'Weight and activity set a starting estimate. A general guide, not medical advice.', hero: short, progress: 0.35, mood: 'happy' },
@@ -83,7 +83,7 @@ export function Onboarding() {
         )}
       </View>
 
-      <View style={{ flex: 1, paddingHorizontal: space.screen, gap: space.lg }}>
+      <View style={{ flex: 1, paddingHorizontal: space.screen, gap: space.lg, justifyContent: 'center' }}>
         <PondHero progress={scene.progress} width={heroWidth} height={scene.hero}>
           <Pip size={Math.round(scene.hero * (step === 1 ? 0.72 : 0.66))} mood={scene.mood} live />
         </PondHero>

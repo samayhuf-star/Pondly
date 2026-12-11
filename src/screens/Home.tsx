@@ -122,7 +122,7 @@ export function Home() {
           </View>
         </View>
 
-        <PondHero progress={progress} width={heroWidth} height={heroHeight}>
+        <PondHero progress={progress} width={heroWidth} height={heroHeight} badge={`${percent}%`}>
           <Pip body={skin.body} belly={skin.belly} gill={skin.gill} size={Math.round(heroHeight * 0.68)} mood={mood} gear={state.equippedGear} live sipKey={entries.length} />
         </PondHero>
 

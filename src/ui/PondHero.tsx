@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useTheme } from './theme';
+import { Text } from './Text';
 
 function wavePath(width: number, amp: number, wavelength: number, depth: number): string {
   let d = `M0 ${amp}`;
@@ -22,7 +23,7 @@ function useReduceMotion(): boolean {
 }
 
 /** The Today hero: a rounded pond whose animated water rises with progress (0..1). Pip swims inside. */
-export function PondHero({ progress, width, height, children }: { progress: number; width: number; height: number; children?: React.ReactNode }) {
+export function PondHero({ progress, width, height, children, badge }: { progress: number; width: number; height: number; children?: React.ReactNode; badge?: string }) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const clamped = Math.min(1, Math.max(0, progress));
@@ -93,7 +94,22 @@ export function PondHero({ progress, width, height, children }: { progress: numb
         </Svg>
       </Animated.View>
 
+      <Svg width={width} height={height} style={{ position: 'absolute' }} pointerEvents="none">
+        <Path d={`M${width * 0.08} ${height} C${width * 0.02} ${height - 40} ${width * 0.12} ${height - 52} ${width * 0.07} ${height - 86}`} stroke="#2F9E8F" strokeWidth={7} strokeLinecap="round" fill="none" opacity={0.75} />
+        <Path d={`M${width * 0.13} ${height} C${width * 0.17} ${height - 30} ${width * 0.1} ${height - 44} ${width * 0.15} ${height - 64}`} stroke="#3DB5A0" strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.7} />
+        <Path d={`M${width * 0.9} ${height} C${width * 0.96} ${height - 34} ${width * 0.86} ${height - 50} ${width * 0.92} ${height - 76}`} stroke="#2F9E8F" strokeWidth={7} strokeLinecap="round" fill="none" opacity={0.75} />
+        <Path d={`M0 ${height} Q${width * 0.25} ${height - 26} ${width * 0.5} ${height - 14} T${width} ${height - 18} L${width} ${height} Z`} fill="#F3D9B8" opacity={0.85} />
+        <Circle cx={width * 0.3} cy={height - 10} r={6} fill="#E7C49C" />
+        <Circle cx={width * 0.36} cy={height - 7} r={4} fill="#F7E4CC" />
+        <Circle cx={width * 0.7} cy={height - 11} r={5} fill="#E7C49C" />
+      </Svg>
+
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+      {badge && (
+        <View style={{ position: 'absolute', top: 14, left: 14, backgroundColor: colors.blue, borderRadius: 999, paddingHorizontal: 12, height: 30, justifyContent: 'center' }}>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.onPrimary }}>{badge}</Text>
+        </View>
+      )}
     </View>
   );
 }

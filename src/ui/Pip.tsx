@@ -127,25 +127,38 @@ export function Pip({
       <Animated.View style={{ flex: 1, transform: [{ translateY }, { translateY: -lift * size * 0.18 }, { rotate }] }}>
         <Svg width="100%" height="100%" viewBox="0 0 240 220">
           {/* Tail */}
-          <Path d="M150 158 C192 156 220 134 222 102 C214 128 192 146 160 186 Z" fill={skin} stroke={outline} strokeWidth={2.5} strokeLinejoin="round" />
-          <Path d="M168 150 C196 144 212 126 218 108" stroke={feather} strokeWidth={5} strokeLinecap="round" fill="none" opacity={0.9} />
+          <Path d="M146 176 C182 180 212 164 226 132 C234 156 220 192 180 202 C164 206 150 200 142 192 Z" fill={skin} stroke={outline} strokeWidth={2.5} strokeLinejoin="round" />
+          <Path d="M160 190 C186 190 208 176 220 150" stroke={feather} strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.8} />
 
-          {/* Gills */}
+          {/* Gills: feathery leaves with a darker rachis */}
           {gills.map((g, i) => {
-            const fronds = [0.45, 0.7, 0.95].map((t) => quad(g.base, g.ctrl, g.tip, t));
+            const dx = g.tip[0] - g.base[0];
+            const dy = g.tip[1] - g.base[1];
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len;
+            const ny = dx / len;
+            const w = 13;
+            const a: Pt = [g.ctrl[0] + nx * w, g.ctrl[1] + ny * w];
+            const b: Pt = [g.ctrl[0] - nx * w, g.ctrl[1] - ny * w];
+            const fringe = [0.35, 0.55, 0.75, 0.92].flatMap((t) => {
+              const [x, y] = quad(g.base, g.ctrl, g.tip, t);
+              const r = 5.5 * (1.15 - t * 0.5);
+              return [[x + nx * r * 1.3, y + ny * r * 1.3, r], [x - nx * r * 1.3, y - ny * r * 1.3, r]] as [number, number, number][];
+            });
             return (
               <G key={i}>
-                <Path d={`M${g.base[0]} ${g.base[1]} Q${g.ctrl[0]} ${g.ctrl[1]} ${g.tip[0]} ${g.tip[1]}`} stroke={gillColor} strokeWidth={11} strokeLinecap="round" fill="none" />
-                {fronds.map(([x, y], k) => (
-                  <Circle key={k} cx={x} cy={y} r={7 - k} fill={feather} />
+                {fringe.map(([x, y, r], k) => (
+                  <Circle key={k} cx={x} cy={y} r={r} fill={feather} />
                 ))}
+                <Path d={`M${g.base[0]} ${g.base[1]} Q${a[0]} ${a[1]} ${g.tip[0]} ${g.tip[1]} Q${b[0]} ${b[1]} ${g.base[0]} ${g.base[1]} Z`} fill={gillColor} />
+                <Path d={`M${g.base[0]} ${g.base[1]} Q${g.ctrl[0]} ${g.ctrl[1]} ${g.tip[0]} ${g.tip[1]}`} stroke={mix(gillColor, '#5A1F3A', 0.25)} strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.6} />
               </G>
             );
           })}
 
           {/* Body */}
-          <Ellipse cx={120} cy={160} rx={46} ry={38} fill={skin} stroke={outline} strokeWidth={2.5} />
-          <Ellipse cx={120} cy={167} rx={30} ry={25} fill={tummy} />
+          <Ellipse cx={120} cy={160} rx={50} ry={40} fill={skin} stroke={outline} strokeWidth={2.5} />
+          <Ellipse cx={120} cy={168} rx={33} ry={27} fill={tummy} />
           <Ellipse cx={80} cy={170} rx={10} ry={15} fill={skin} stroke={outline} strokeWidth={2} rotation={28} origin="80,170" />
           <Ellipse cx={160} cy={170} rx={10} ry={15} fill={skin} stroke={outline} strokeWidth={2} rotation={-28} origin="160,170" />
           <Ellipse cx={98} cy={196} rx={15} ry={8} fill={skin} stroke={outline} strokeWidth={2} />
