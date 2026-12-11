@@ -48,7 +48,8 @@
           "color": "#0A6B64"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ],
     "owner": "krosz",
     "extra": {

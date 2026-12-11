@@ -16,6 +16,7 @@ import { initPush } from './src/push';
 import { scheduleReminders } from './src/reminders';
 import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
+import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -27,6 +28,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 
 function Root() {
   const { colors, scheme } = useTheme();
+  const [fontsLoaded] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   const { ready, state, goalToday } = useStore();
   const [tab, setTab] = useState<Tab>('today');
   const [forecastOpen, setForecastOpen] = useState(false);
@@ -54,7 +56,7 @@ function Root() {
     scheduleReminders(state.profile.wakeHour, state.profile.sleepHour, goalToday, state.log).catch(() => {});
   }, [ready, state.remindersOn, state.profile.wakeHour, state.profile.sleepHour, state.log, goalToday]);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.blue} accessibilityLabel="Loading Pondly" />
@@ -93,7 +95,7 @@ function Root() {
                 style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}
               >
                 <Icon name={t.icon} size={25} color={tint} strokeWidth={selected ? 2.4 : 1.9} />
-                <Text style={{ fontWeight: selected ? '600' : '500', fontSize: 11, color: tint }}>{t.label}</Text>
+                <Text style={{ fontFamily: selected ? 'Nunito_700Bold' : 'Nunito_600SemiBold', fontSize: 11, color: tint }}>{t.label}</Text>
               </Pressable>
             );
           })}

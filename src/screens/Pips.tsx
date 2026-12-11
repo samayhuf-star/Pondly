@@ -41,7 +41,7 @@ export function Pips() {
                 ]}
               >
                 <View style={{ height: cardWidth - 36, borderRadius: 18, backgroundColor: open ? colors.sky : colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Pip size={cardWidth - 40} body={p.body} belly={p.belly} gill={p.gill} muted={!open} mood={open ? 'happy' : 'sleepy'} gear={active ? state.equippedGear : []} />
+                  <Pip size={cardWidth - 40} skinId={p.id} muted={!open} mood={open ? 'happy' : 'sleepy'} />
                   {(active || !open) && (
                     <View style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: active ? colors.blue : colors.card, alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name={active ? 'check' : 'lock'} size={15} color={active ? colors.onPrimary : colors.sub} strokeWidth={2.4} />

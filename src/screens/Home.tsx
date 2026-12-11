@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Share, TextInput, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
 import { Pip, pipMoodFor } from '../ui/Pip';
@@ -9,7 +10,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Icon } from '../ui/Icon';
 import { Celebration } from '../ui/Celebration';
-import { cardShadow, space, type, useTheme } from '../ui/theme';
+import { cardShadow, fonts, space, type, useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
 import { moodFor } from '../logic/vitality';
 import { shouldCelebrateGoal } from '../logic/celebration';
@@ -17,7 +18,6 @@ import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
 const AMOUNTS = [150, 250, 350, 500];
-
 const MOOD_LINE = {
   happy: 'Pip is happy and swimming',
   sleepy: 'Pip is sleepy. Rest well',
@@ -39,6 +39,34 @@ function sipClock(t: number): string {
   const hour = h % 12 === 0 ? 12 : h % 12;
   const minute = `${d.getMinutes()}`.padStart(2, '0');
   return `${hour}:${minute} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+function Chip({ amount, onPress }: { amount: number; onPress: () => void }) {
+  const { colors } = useTheme();
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View style={[{ flex: 1 }, style]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Add ${amount} milliliters`}
+        onPressIn={() => {
+          // Shared values are mutable by design (Reanimated).
+          // eslint-disable-next-line react-hooks/immutability
+          scale.value = withSpring(0.9, { damping: 14, stiffness: 320 });
+        }}
+        onPressOut={() => {
+          // eslint-disable-next-line react-hooks/immutability
+          scale.value = withSpring(1, { damping: 10, stiffness: 220 });
+        }}
+        onPress={onPress}
+        style={[{ height: 68, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 2 }, cardShadow(colors)]}
+      >
+        <Icon name="drop" size={18} color={colors.waterDeep} />
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{`+${amount}`}</Text>
+      </Pressable>
+    </Animated.View>
+  );
 }
 
 export function Home() {
@@ -88,7 +116,7 @@ export function Home() {
   const recent = [...entries].reverse().slice(0, 4);
   const left = Math.max(0, goalToday - ml);
   const heroWidth = width - space.screen * 2;
-  const heroHeight = Math.round(Math.max(280, Math.min(420, height * 0.4)));
+  const heroHeight = Math.round(Math.max(300, Math.min(420, height * 0.42)));
 
   const sip = (amount: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -111,7 +139,7 @@ export function Home() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.md }} showsVerticalScrollIndicator={false}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ ...type.caption, color: colors.sub, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+            <Text style={{ ...type.caption, color: colors.sub, textTransform: 'uppercase', letterSpacing: 0.8 }}>
               {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </Text>
             <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>{greeting(now)}</Text>
@@ -123,12 +151,12 @@ export function Home() {
         </View>
 
         <PondHero progress={progress} width={heroWidth} height={heroHeight} badge={`${percent}%`}>
-          <Pip body={skin.body} belly={skin.belly} gill={skin.gill} size={Math.round(heroHeight * 0.68)} mood={mood} gear={state.equippedGear} live sipKey={entries.length} />
+          <Pip skinId={skin.id} size={Math.round(heroHeight * 0.72)} mood={mood} live sipKey={entries.length} />
         </PondHero>
 
         <View accessible accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters, ${percent} percent. ${MOOD_LINE[mood]}.`} style={{ alignItems: 'center', gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text style={{ fontSize: 44, fontWeight: '700', color: colors.ink, fontVariant: ['tabular-nums'] }}>{ml.toLocaleString()}</Text>
+            <Text style={{ fontSize: 44, fontFamily: fonts.extra, color: colors.ink, fontVariant: ['tabular-nums'] }}>{ml.toLocaleString()}</Text>
             <Text style={{ ...type.title2, color: colors.sub }}>{`/ ${goalToday.toLocaleString()} ml`}</Text>
           </View>
           <Text style={{ ...type.subhead, color: colors.sub }}>
@@ -139,16 +167,7 @@ export function Home() {
 
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {AMOUNTS.map((amount) => (
-            <Pressable
-              key={amount}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${amount} milliliters`}
-              onPress={() => sip(amount)}
-              style={({ pressed }) => [{ flex: 1, height: 64, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 2, transform: [{ scale: pressed ? 0.96 : 1 }] }, cardShadow(colors)]}
-            >
-              <Icon name="drop" size={18} color={colors.waterDeep} />
-              <Text style={{ ...type.headline, color: colors.ink }}>{`+${amount}`}</Text>
-            </Pressable>
+            <Chip key={amount} amount={amount} onPress={() => sip(amount)} />
           ))}
         </View>
         <Button label="Custom amount" kind="soft" size="md" icon="plus" onPress={() => { setCustomText(''); setCustomOpen(true); }} />
@@ -159,7 +178,7 @@ export function Home() {
             {entries.length > 0 && (
               <Pressable accessibilityRole="button" accessibilityLabel="Undo last drink" onPress={undoLast} hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon name="undo" size={16} color={colors.blue} />
-                <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Undo</Text>
+                <Text style={{ ...type.subhead, color: colors.blue }}>Undo</Text>
               </Pressable>
             )}
           </View>
@@ -221,7 +240,7 @@ export function Home() {
                 onSubmitEditing={submitCustom}
                 placeholder="200"
                 placeholderTextColor={colors.sub}
-                style={{ height: 56, borderRadius: 16, backgroundColor: colors.bg, paddingHorizontal: 16, color: colors.ink, fontSize: 22, fontWeight: '600' }}
+                style={{ height: 56, borderRadius: 16, backgroundColor: colors.bg, paddingHorizontal: 16, color: colors.ink, fontSize: 22, fontFamily: fonts.bold }}
               />
               <Text style={{ ...type.caption, color: colors.sub }}>Milliliters, between 1 and 5,000.</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
