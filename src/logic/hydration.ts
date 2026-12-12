@@ -68,6 +68,12 @@ export function reminderCountFor(goalMl: number): number {
   return clamp(Math.round(goalMl / 300), 6, 12);
 }
 
+/** Cap device reminders at 2–3 helpful nudges a day. */
+export function dailyReminderCount(wakeHour: number, sleepHour: number): 2 | 3 {
+  const span = (sleepHour - wakeHour + 24) % 24 || 24;
+  return span >= 12 ? 3 : 2;
+}
+
 export interface Entry {
   t: number;
   ml: number;

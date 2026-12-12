@@ -9,7 +9,7 @@ import { SKINS } from '../logic/hydration';
 import { GEAR } from '../logic/gear';
 import { useStore } from '../store';
 
-export function Pips() {
+export function Pips({ pro = false, onLockedPress }: { pro?: boolean; onLockedPress?: () => void } = {}) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { state, unlocked, update } = useStore();
@@ -25,16 +25,18 @@ export function Pips() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
           {SKINS.map((p) => {
-            const open = unlocked.includes(p.id);
+            const open = unlocked.includes(p.id) || pro;
             const active = state.activePip === p.id;
             return (
               <Pressable
                 key={p.id}
                 accessibilityRole="button"
-                accessibilityState={{ selected: active, disabled: !open }}
-                accessibilityLabel={open ? (active ? `${p.name}, in your pond` : `Choose ${p.name}`) : `${p.name}, locked. Unlock with ${p.unlock}`}
-                disabled={!open}
-                onPress={() => update({ activePip: p.id })}
+                accessibilityState={{ selected: active, disabled: false }}
+                accessibilityLabel={open ? (active ? `${p.name}, in your pond` : `Choose ${p.name}`) : `${p.name}, locked. Unlock with Pondly Pro or ${p.unlock}`}
+                onPress={() => {
+                  if (!open) { onLockedPress?.(); return; }
+                  update({ activePip: p.id });
+                }}
                 style={({ pressed }) => [
                   { width: cardWidth, borderRadius: 24, backgroundColor: colors.card, padding: 10, paddingBottom: 14, borderWidth: 2, borderColor: active ? colors.blue : 'transparent', transform: [{ scale: pressed ? 0.97 : 1 }] },
                   cardShadow(colors),

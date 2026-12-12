@@ -1,17 +1,28 @@
 import { Platform } from 'react-native';
-import { OneSignal } from 'react-native-onesignal';
+import { OneSignal, LogLevel } from 'react-native-onesignal';
 import { ONESIGNAL_APP_ID } from './config';
 
 let started = false;
 
-/** Starts OneSignal push. Does nothing until EXPO_PUBLIC_ONESIGNAL_APP_ID is set. */
+/** Starts OneSignal push. Uses the public app id from config / EAS. */
 export function initPush(): void {
-  if (started || Platform.OS !== 'ios' || !ONESIGNAL_APP_ID) return;
+  if (started || Platform.OS === 'web' || !ONESIGNAL_APP_ID) return;
+  if (__DEV__) OneSignal.Debug.setLogLevel(LogLevel.Verbose);
   OneSignal.initialize(ONESIGNAL_APP_ID);
   started = true;
 }
 
-/** Tags for targeting, for example level or reminders_on. Never personal data. */
+/** Ask for notification permission via OneSignal (needed for push + local reminder sync). */
+export async function requestPushPermission(): Promise<boolean> {
+  if (!started) return false;
+  try {
+    return await OneSignal.Notifications.requestPermission(true);
+  } catch {
+    return false;
+  }
+}
+
+/** Tags for targeting, for example reminders_on. Never personal data. */
 export function setPushTags(tags: Record<string, string>): void {
   if (!started) return;
   OneSignal.User.addTags(tags);

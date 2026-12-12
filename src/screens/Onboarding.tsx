@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, Switch, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
@@ -11,6 +11,7 @@ import { cardShadow, fonts, space, type, useTheme } from '../ui/theme';
 import { baseGoalMl, type Activity } from '../logic/hydration';
 import { useStore } from '../store';
 import { enableReminders } from '../reminders';
+import { track } from '../analytics';
 
 const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
   { id: 'low', label: 'Light', hint: 'Mostly sitting' },
@@ -20,6 +21,7 @@ const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
 
 export function Onboarding() {
   const { colors } = useTheme();
+  useEffect(() => { void track('onboarding_start'); }, []);
   const { width, height } = useWindowDimensions();
   const { state, update } = useStore();
   const [step, setStep] = useState(0);
@@ -51,6 +53,7 @@ export function Onboarding() {
       on = await enableReminders(profile.wakeHour, profile.sleepHour, goal, state.log);
       if (!on) Alert.alert('Reminders are off', 'You can turn them on any time in Settings.');
     }
+    void track('onboarding_complete');
     update({
       onboarded: true,
       remindersOn: on,

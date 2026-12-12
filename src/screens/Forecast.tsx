@@ -8,10 +8,9 @@ import { forecastGoal, reminderTimes, reminderCountFor, formatReminderTime } fro
 import { useStore } from '../store';
 import { fetchTodayHigh } from '../weather';
 import { scheduleReminders } from '../reminders';
-import { showPaywall } from '../purchases';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 
-export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => void; onClose?: () => void }) {
+export function Forecast({ pro, onPro, onClose, onOpenPaywall }: { pro: boolean; onPro: () => void; onClose?: () => void; onOpenPaywall?: () => void }) {
   const { colors } = useTheme();
   const { state, baseGoal, goalToday, setTodayGoal } = useStore();
   const [tempC, setTempC] = useState<number | null>(null);
@@ -26,13 +25,11 @@ export function Forecast({ pro, onPro, onClose }: { pro: boolean; onPro: () => v
   useEffect(() => { load(); }, [load]);
 
   const f = forecastGoal({ baseMl: baseGoal, tempC, workoutMin: workout });
-  const times = reminderTimes(state.profile.wakeHour, state.profile.sleepHour, reminderCountFor(f.goalMl));
+  const times = reminderTimes(state.profile.wakeHour, state.profile.sleepHour, Math.min(3, reminderCountFor(f.goalMl)));
 
   const apply = async () => {
     if (!pro) {
-      const r = await showPaywall();
-      if (r === 'purchased') onPro();
-      else if (r === 'unavailable') Alert.alert('Pondly Pro', 'Pro is not available in this build yet.');
+      onOpenPaywall?.();
       return;
     }
     setTodayGoal(f.goalMl);

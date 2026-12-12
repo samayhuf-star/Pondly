@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
@@ -7,10 +7,10 @@ import { PondHero } from '../ui/PondHero';
 import { Button } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
 import { cardShadow, space, type, useTheme } from '../ui/theme';
-import { restore, showPaywall } from '../purchases';
+import { purchasePlan, restore } from '../purchases';
+import { PAYWALL_PLANS, skuForPlan, type PaywallPlanId } from '../products';
+import { track } from '../analytics';
 import { PRIVACY_URL, TERMS_URL } from '../config';
-
-type PlanId = 'annual' | 'monthly';
 
 const BENEFITS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'sun', title: 'Goal follows the weather', body: 'Hot days raise today’s goal automatically.' },
@@ -18,30 +18,45 @@ const BENEFITS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'bell', title: 'Smarter reminders', body: 'Nudges re-time to match your new goal.' },
 ];
 
-const PLANS: { id: PlanId; name: string; price: string; detail: string; badge?: string }[] = [
-  { id: 'annual', name: 'Annual', price: '$29.99 / year', detail: 'Just $2.50 a month', badge: 'Best value' },
-  { id: 'monthly', name: 'Monthly', price: '$5.99 / month', detail: 'Cancel any time' },
-];
+export type PaywallPlacement =
+  | 'onboarding'
+  | 'settings'
+  | 'forecast'
+  | 'locked_pip'
+  | 'streak_milestone'
+  | 'other';
 
-export function Paywall({ onClose, onPro }: { onClose: () => void; onPro: () => void }) {
+export function Paywall({
+  onClose,
+  onPro,
+  placement = 'other',
+}: {
+  onClose: () => void;
+  onPro: () => void;
+  placement?: PaywallPlacement;
+}) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [plan, setPlan] = useState<PlanId>('annual');
+  const [plan, setPlan] = useState<PaywallPlanId>('annual');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void track('paywall_shown', { placement });
+  }, [placement]);
 
   const checkout = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      const r = await showPaywall();
+      const r = await purchasePlan(skuForPlan(plan));
       if (r === 'purchased') {
         onPro();
         onClose();
       } else if (r === 'unavailable') {
-        Alert.alert('Pondly Pro', 'Pro is not available in this build yet.');
+        Alert.alert('Pondly Pro', 'Pro is not available in this build yet. Check App Store Connect products.');
       }
     } catch {
-      Alert.alert('Pondly Pro', 'Something went wrong opening the paywall. Please try again.');
+      Alert.alert('Pondly Pro', 'Something went wrong starting the purchase. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -96,7 +111,7 @@ export function Paywall({ onClose, onPro }: { onClose: () => void; onPro: () => 
         </View>
 
         <View style={{ gap: space.sm, marginTop: space.xs }}>
-          {PLANS.map((p) => {
+          {PAYWALL_PLANS.map((p) => {
             const selected = plan === p.id;
             return (
               <Pressable
@@ -129,7 +144,7 @@ export function Paywall({ onClose, onPro }: { onClose: () => void; onPro: () => 
       <View style={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.sm, gap: 10 }}>
         <Button label="Start 7-day free trial" block onPress={checkout} disabled={busy} />
         <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
-          {`Free for 7 days, then ${PLANS.find((p) => p.id === plan)?.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
+          {`Free for 7 days, then ${PAYWALL_PLANS.find((p) => p.id === plan)?.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="button" onPress={doRestore} style={{ ...type.caption, fontWeight: '600', color: colors.blue }}>Restore</Text>

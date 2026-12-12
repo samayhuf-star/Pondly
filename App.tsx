@@ -10,10 +10,13 @@ import { History } from './src/screens/History';
 import { Forecast } from './src/screens/Forecast';
 import { Pips } from './src/screens/Pips';
 import { Settings } from './src/screens/Settings';
+import { Paywall, type PaywallPlacement } from './src/screens/Paywall';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
-import { initPurchases, isPro, onProChange } from './src/purchases';
+import { initPurchases, isPro, onProChange, prefetchProducts } from './src/purchases';
 import { initPush } from './src/push';
+import { initAnalytics } from './src/analytics';
 import { scheduleReminders } from './src/reminders';
+import { consumeStreakPaywall } from './src/paywallTriggers';
 import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
@@ -29,15 +32,25 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 function Root() {
   const { colors, scheme } = useTheme();
   const [fontsLoaded] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
-  const { ready, state, goalToday } = useStore();
+  const { ready, state, goalToday, streak } = useStore();
   const [tab, setTab] = useState<Tab>('today');
   const [forecastOpen, setForecastOpen] = useState(false);
+  const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>({ open: false, placement: 'other' });
   const [pro, setPro] = useState(false);
   const patterned = useRef(false);
+  const wasOnboarded = useRef<boolean | null>(null);
+  const streakChecked = useRef(false);
+
+  const openPaywall = (placement: PaywallPlacement) => {
+    if (pro) return;
+    setPaywall({ open: true, placement });
+  };
 
   useEffect(() => {
+    try { initAnalytics(); } catch { /* optional */ }
     try { initPurchases(); } catch { /* purchases optional in this build */ }
     try { initPush(); } catch { /* push optional in this build */ }
+    void prefetchProducts();
     isPro().then(setPro).catch(() => setPro(false));
     return onProChange(setPro);
   }, []);
@@ -45,10 +58,30 @@ function Root() {
   useEffect(() => {
     if (!state.onboarded) {
       setForecastOpen(false);
+      setPaywall({ open: false, placement: 'other' });
       setTab('today');
       patterned.current = false;
+      streakChecked.current = false;
     }
   }, [state.onboarded]);
+
+  // Dismissible paywall right after onboarding completes.
+  useEffect(() => {
+    if (!ready) return;
+    if (wasOnboarded.current === false && state.onboarded && !pro) {
+      setPaywall({ open: true, placement: 'onboarding' });
+    }
+    wasOnboarded.current = state.onboarded;
+  }, [ready, state.onboarded, pro]);
+
+  // Streak milestone paywall (once per milestone).
+  useEffect(() => {
+    if (!ready || !state.onboarded || pro || streakChecked.current) return;
+    streakChecked.current = true;
+    void consumeStreakPaywall(streak).then((m) => {
+      if (m != null) openPaywall('streak_milestone');
+    });
+  }, [ready, state.onboarded, pro, streak]);
 
   useEffect(() => {
     if (!ready || !state.remindersOn || patterned.current) return;
@@ -71,12 +104,13 @@ function Root() {
       <View style={{ flex: 1 }}>
         {tab === 'today' && <Home />}
         {tab === 'history' && <History />}
-        {tab === 'pips' && <Pips />}
+        {tab === 'pips' && <Pips pro={pro} onLockedPress={() => openPaywall('locked_pip')} />}
         {tab === 'settings' && (
           <Settings
             pro={pro}
             onPro={() => setPro(true)}
             onOpenForecast={() => setForecastOpen(true)}
+            onOpenPaywall={() => openPaywall('settings')}
           />
         )}
       </View>
@@ -102,7 +136,19 @@ function Root() {
         </View>
       </SafeAreaView>
       <Modal visible={forecastOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setForecastOpen(false)}>
-        <Forecast pro={pro} onPro={() => setPro(true)} onClose={() => setForecastOpen(false)} />
+        <Forecast
+          pro={pro}
+          onPro={() => setPro(true)}
+          onClose={() => setForecastOpen(false)}
+          onOpenPaywall={() => { setForecastOpen(false); openPaywall('forecast'); }}
+        />
+      </Modal>
+      <Modal visible={paywall.open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywall((p) => ({ ...p, open: false }))}>
+        <Paywall
+          placement={paywall.placement}
+          onClose={() => setPaywall((p) => ({ ...p, open: false }))}
+          onPro={() => setPro(true)}
+        />
       </Modal>
     </View>
   );

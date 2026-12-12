@@ -7,7 +7,8 @@ import { Icon, type IconName } from '../ui/Icon';
 import { cardShadow, space, type, useTheme } from '../ui/theme';
 import { useStore } from '../store';
 import { disableReminders, enableReminders } from '../reminders';
-import { buyLifetime, openCustomerCenter, planState, restore, type PlanState } from '../purchases';
+import { buyLifetime, openCustomerCenter, planState, restore } from '../purchases';
+import type { PlanState } from '../entitlement';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 import { Paywall } from './Paywall';
 
@@ -25,16 +26,19 @@ export function Settings({
   pro,
   onPro,
   onOpenForecast,
+  onOpenPaywall,
 }: {
   pro: boolean;
   onPro: () => void;
   onOpenForecast: () => void;
+  onOpenPaywall?: () => void;
 }) {
   const { colors } = useTheme();
   const { state, goalToday, update, reset } = useStore();
   const p = state.profile;
   const [plan, setPlan] = useState<PlanState>({ pro, payingRecurring: false, lifetime: false });
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const openPaywall = () => { if (onOpenPaywall) onOpenPaywall(); else setPaywallOpen(true); };
   useEffect(() => { void planState().then(setPlan); }, [pro]);
 
   const toggle = async (on: boolean) => {
@@ -112,7 +116,7 @@ export function Settings({
     { icon: 'sun', tint: colors.gold, label: 'Thirst Forecast', value: pro ? 'On' : 'Pro', onPress: onOpenForecast },
   ];
   const purchases: Row[] = [
-    ...(pro && !plan.lifetime ? [{ icon: 'crown' as IconName, tint: colors.gold, label: 'Change plan', onPress: () => setPaywallOpen(true) }] : []),
+    ...(pro && !plan.lifetime ? [{ icon: 'crown' as IconName, tint: colors.gold, label: 'Change plan', onPress: openPaywall }] : []),
     ...(plan.payingRecurring ? [{ icon: 'sparkle' as IconName, tint: colors.blue, label: 'Get Lifetime, one payment', onPress: getLifetime }] : []),
     ...(pro ? [{ icon: 'doc' as IconName, tint: colors.waterDeep, label: 'Manage subscription', onPress: () => void openCustomerCenter() }] : []),
     { icon: 'restore', tint: colors.waterDeep, label: 'Restore Purchases', onPress: doRestore },
@@ -133,7 +137,7 @@ export function Settings({
           accessibilityRole="button"
           accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro free for 7 days'}
           disabled={pro}
-          onPress={() => setPaywallOpen(true)}
+          onPress={openPaywall}
           style={[{ borderRadius: 24, backgroundColor: colors.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }, cardShadow(colors)]}
         >
           <View style={{ width: 76, height: 76, borderRadius: 20, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center' }}>
@@ -159,7 +163,7 @@ export function Settings({
       </ScrollView>
 
       <Modal visible={paywallOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywallOpen(false)}>
-        <Paywall onClose={() => setPaywallOpen(false)} onPro={() => { onPro(); void planState().then(setPlan); }} />
+        <Paywall placement="settings" onClose={() => setPaywallOpen(false)} onPro={() => { onPro(); void planState().then(setPlan); }} />
       </Modal>
     </Screen>
   );

@@ -13,7 +13,10 @@
       "supportsTablet": false,
       "buildNumber": "17",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -49,7 +52,16 @@
         }
       ],
       "expo-font",
-      "expo-image"
+      "expo-image",
+      "expo-iap",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "production"
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/analytics"
     ],
     "owner": "krosz",
     "extra": {
