@@ -1,111 +1,202 @@
-import { Platform } from 'react-native';
-import Purchases, { LOG_LEVEL, type CustomerInfo } from 'react-native-purchases';
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
-import { PRO_ENTITLEMENT, REVENUECAT_IOS_KEY, revenueCatConfigured } from './config';
+import { Linking, Platform } from 'react-native';
+import {
+  ErrorCode,
+  finishTransaction,
+  getAvailablePurchases,
+  initConnection,
+  isUserCancelledError,
+  purchaseErrorListener,
+  purchaseUpdatedListener,
+  requestPurchase,
+  restorePurchases,
+  showManageSubscriptionsIOS,
+  type Purchase,
+} from 'expo-iap';
+import { hasProEntitlement, planStateFromPurchases, type PlanState } from './entitlement';
+import { ALL_PRO_SKUS, PRODUCT_IDS, SUBSCRIPTION_SKUS, type ProductId } from './products';
+import { track } from './analytics';
+
+export type { PlanState };
+export { PRODUCT_IDS };
 
 let started = false;
+let proCache = false;
+const listeners = new Set<(pro: boolean) => void>();
 
-export function initPurchases(): void {
-  if (started || Platform.OS !== 'ios') return;
-  if (!revenueCatConfigured) {
-    if (__DEV__) console.warn('Pondly: EXPO_PUBLIC_RC_IOS_KEY is not set; Pro purchases are disabled in this build.');
-    return;
-  }
-  if (__DEV__) void Purchases.setLogLevel(LOG_LEVEL.DEBUG);
-  Purchases.configure({ apiKey: REVENUECAT_IOS_KEY });
-  started = true;
-  // Apple Search Ads attribution, no user prompt needed.
-  void Purchases.enableAdServicesAttributionTokenCollection();
+function notify(pro: boolean) {
+  proCache = pro;
+  listeners.forEach((cb) => cb(pro));
 }
 
-/** Keeps the Pro flag in sync when a purchase, renewal, expiry or refund happens outside the paywall. */
-export function onProChange(cb: (pro: boolean) => void): () => void {
-  if (!started) return () => {};
-  const listener = (info: CustomerInfo) => cb(info.entitlements.active[PRO_ENTITLEMENT] !== undefined);
-  Purchases.addCustomerInfoUpdateListener(listener);
-  return () => {
-    Purchases.removeCustomerInfoUpdateListener(listener);
+function toEntitlement(p: Purchase) {
+  return {
+    productId: p.productId,
+    purchaseState: p.purchaseState,
+    expirationDateIOS: 'expirationDateIOS' in p ? (p.expirationDateIOS ?? null) : null,
   };
 }
 
-/** RevenueCat Customer Center: manage or cancel, refunds, support. */
-export async function openCustomerCenter(): Promise<void> {
-  if (!started) return;
-  try {
-    await RevenueCatUI.presentCustomerCenter();
-  } catch {
-    // Customer Center unavailable in this build.
-  }
-}
-
-/** Subscriber attributes for RevenueCat audiences, for example goal_ml or reminders_on. */
-export function setAttributes(attrs: Record<string, string | null>): void {
-  if (!started) return;
-  void Purchases.setAttributes(attrs);
-}
-
-export async function isPro(): Promise<boolean> {
+async function refreshEntitlement(): Promise<boolean> {
   if (!started) return false;
   try {
-    const info = await Purchases.getCustomerInfo();
-    return info.entitlements.active[PRO_ENTITLEMENT] !== undefined;
+    const purchases = await getAvailablePurchases();
+    const pro = hasProEntitlement(purchases.map(toEntitlement));
+    notify(pro);
+    return pro;
   } catch {
-    return false;
+    return proCache;
   }
 }
 
-/** Shows the RevenueCat paywall. Returns 'unavailable' while the placeholder key is in place. */
-export async function showPaywall(): Promise<'purchased' | 'cancelled' | 'unavailable'> {
-  if (!started) return 'unavailable';
+async function grantAndFinish(purchase: Purchase): Promise<boolean> {
+  const pro = ALL_PRO_SKUS.includes(purchase.productId as ProductId);
+  if (!pro) return false;
   try {
-    const result = await RevenueCatUI.presentPaywall();
-    return result === PAYWALL_RESULT.PURCHASED || result === PAYWALL_RESULT.RESTORED ? 'purchased' : 'cancelled';
+    await finishTransaction({ purchase, isConsumable: false });
   } catch {
-    return 'unavailable';
+    // Already finished is fine.
   }
+  notify(true);
+  return true;
+}
+
+/** Connects to StoreKit / Play Billing. Safe to call once at launch. */
+export function initPurchases(): void {
+  if (started || Platform.OS === 'web') return;
+  started = true;
+  purchaseUpdatedListener((purchase) => {
+    void grantAndFinish(purchase).then((ok) => {
+      if (ok) void track('purchase_completed', { product_id: purchase.productId });
+    });
+  });
+  purchaseErrorListener((error) => {
+    if (!isUserCancelledError(error) && error.code !== ErrorCode.UserCancelled) {
+      if (__DEV__) console.warn('Pondly IAP error', error.code, error.message);
+    }
+  });
+  void (async () => {
+    try {
+      await initConnection();
+      await refreshEntitlement();
+    } catch (e) {
+      if (__DEV__) console.warn('Pondly: store connection failed', e);
+      started = false;
+    }
+  })();
+}
+
+export function onProChange(cb: (pro: boolean) => void): () => void {
+  listeners.add(cb);
+  cb(proCache);
+  return () => { listeners.delete(cb); };
+}
+
+/** Opens Apple’s subscription management sheet (or the subscriptions URL as fallback). */
+export async function openCustomerCenter(): Promise<void> {
+  if (Platform.OS === 'ios') {
+    try {
+      await showManageSubscriptionsIOS();
+      return;
+    } catch {
+      // fall through
+    }
+  }
+  try {
+    await Linking.openURL('https://apps.apple.com/account/subscriptions');
+  } catch {
+    // ignore
+  }
+}
+
+/** No-op stub kept so older call sites compile; attributes live in analytics/OneSignal now. */
+export function setAttributes(_attrs: Record<string, string | null>): void {}
+
+export async function isPro(): Promise<boolean> {
+  if (!started) return proCache;
+  return refreshEntitlement();
+}
+
+/**
+ * @deprecated Prefer purchasePlan from the custom paywall. Kept for Forecast unlock flow.
+ * Opens a purchase of the annual plan (best value).
+ */
+export async function showPaywall(): Promise<'purchased' | 'cancelled' | 'unavailable'> {
+  return purchasePlan(PRODUCT_IDS.annual);
+}
+
+/** Buys a specific Pondly Pro SKU via StoreKit. */
+export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cancelled' | 'unavailable'> {
+  if (!started) return 'unavailable';
+  void track('purchase_started', { product_id: sku });
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result: 'purchased' | 'cancelled' | 'unavailable') => {
+      if (settled) return;
+      settled = true;
+      updateSub.remove();
+      errorSub.remove();
+      resolve(result);
+    };
+    const updateSub = purchaseUpdatedListener((purchase) => {
+      if (purchase.productId !== sku && !ALL_PRO_SKUS.includes(purchase.productId as ProductId)) return;
+      void grantAndFinish(purchase).then((ok) => {
+        if (ok) {
+          void track('purchase_completed', { product_id: purchase.productId });
+          finish('purchased');
+        }
+      });
+    });
+    const errorSub = purchaseErrorListener((error) => {
+      if (isUserCancelledError(error) || error.code === ErrorCode.UserCancelled) finish('cancelled');
+      else finish('unavailable');
+    });
+    void requestPurchase({
+      request: {
+        apple: { sku },
+        google: { skus: [sku] },
+      },
+      type: sku === PRODUCT_IDS.lifetime ? 'in-app' : 'subs',
+    }).catch((error: unknown) => {
+      if (isUserCancelledError(error)) finish('cancelled');
+      else finish('unavailable');
+    });
+  });
 }
 
 export async function restore(): Promise<boolean> {
   if (!started) return false;
   try {
-    const info = await Purchases.restorePurchases();
-    return info.entitlements.active[PRO_ENTITLEMENT] !== undefined;
+    await restorePurchases();
+    const ok = await refreshEntitlement();
+    if (ok) void track('purchase_restored', {});
+    return ok;
   } catch {
     return false;
   }
 }
 
-/** Product ids set up in RevenueCat for every Samay app. */
-const LIFETIME_PRODUCT = 'pondly_pro_lifetime';
-const LIFETIME_OFFERING = 'lifetime';
-
-export type PlanState = { pro: boolean; payingRecurring: boolean; lifetime: boolean };
-
-/** Which plan the user is on. Lifetime is offered only to people paying weekly, monthly or annual (not in a free trial). */
 export async function planState(): Promise<PlanState> {
-  const none = { pro: false, payingRecurring: false, lifetime: false };
-  if (!started) return none;
+  if (!started) return { pro: false, payingRecurring: false, lifetime: false };
   try {
-    const info = await Purchases.getCustomerInfo();
-    const e = info.entitlements.active[PRO_ENTITLEMENT];
-    if (!e) return none;
-    const lifetime = e.productIdentifier === LIFETIME_PRODUCT;
-    return { pro: true, lifetime, payingRecurring: !lifetime && e.periodType === 'NORMAL' };
+    const purchases = await getAvailablePurchases();
+    return planStateFromPurchases(purchases.map(toEntitlement));
   } catch {
-    return none;
+    return { pro: proCache, payingRecurring: false, lifetime: false };
   }
 }
 
-/** Buys the lifetime plan from the separate "lifetime" offering. Returns true on success. */
 export async function buyLifetime(): Promise<'purchased' | 'cancelled' | 'unavailable'> {
-  if (!started) return 'unavailable';
+  return purchasePlan(PRODUCT_IDS.lifetime);
+}
+
+/** Prefetch product metadata (best-effort). */
+export async function prefetchProducts(): Promise<void> {
+  if (!started) return;
   try {
-    const offerings = await Purchases.getOfferings();
-    const pkg = offerings.all[LIFETIME_OFFERING]?.availablePackages[0];
-    if (!pkg) return 'unavailable';
-    await Purchases.purchasePackage(pkg);
-    return 'purchased';
-  } catch (e) {
-    return (e as { userCancelled?: boolean }).userCancelled ? 'cancelled' : 'unavailable';
+    const { fetchProducts } = await import('expo-iap');
+    await fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
+    await fetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
+  } catch {
+    // Products may be unavailable until App Store Connect is wired.
   }
 }

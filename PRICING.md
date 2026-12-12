@@ -1,21 +1,19 @@
 # Pricing (standard of 22 Nov 2026, replaces the 17 Nov weekly-only plan)
 
-Plans, all behind a 7-day free trial:
+Plans (StoreKit via expo-iap — no RevenueCat). Annual includes a 7-day free trial:
 
-| Plan | Price | Product id |
-|---|---|---|
-| Weekly | $2.99 | `pondly_pro_weekly` |
-| Monthly | $5.99 | `pondly_pro_monthly` |
-| Annual | $29.99 | `pondly_pro_annual` |
-| Lifetime | $39.99 | `pondly_pro_lifetime` |
+| Plan | Price | Product id | Notes |
+|---|---|---|---|
+| Weekly | $2.99 | `pondly_pro_weekly` | Auto-renewing |
+| Monthly | $5.99 | `pondly_pro_monthly` | Auto-renewing |
+| Annual | $29.99 | `pondly_pro_annual` | 7-day free trial · highlighted on paywall. **Not** `pondly_pro_yearly`. |
+| Lifetime | $39.99 | `pondly_pro_lifetime` | Non-consumable · ASC id **6840389958** |
 
 ## Where each plan shows
-- Paywall (right after the 11 onboarding steps): weekly, monthly, annual. Small close button after a few seconds.
-- Lifetime: shown only in Settings, and only to people already paying on weekly, monthly or annual.
-- Settings: upgrade to any plan.
+- Paywall (end of onboarding, Settings, locked Pip, streak milestones, Thirst Forecast): **all four** plans. Close button is always available (dismissible).
+- Weekly remains a valid App Store product that grants Pro.
 
-## Store and RevenueCat setup to match (not done yet)
-- RevenueCat: entitlement `pro`; `default` offering with WEEKLY, MONTHLY, ANNUAL packages; a separate `lifetime` offering for Settings; hosted paywall with a delayed close button.
-- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer; lifetime as a non-consumable.
-- Google Play (when Android ships): matching base plans and a 7-day free-trial offer.
-- Every plan must exist in both stores and be linked in RevenueCat before the app is submitted.
+## Store setup (native StoreKit via expo-iap — no RevenueCat)
+
+- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer on annual (and monthly if configured); lifetime as a non-consumable.
+- Entitlement is checked on launch with `getAvailablePurchases()` against the product ids above.

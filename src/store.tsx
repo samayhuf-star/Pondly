@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Activity, Log, Profile, baseGoalMl, currentStreak, dayKey, lifetimeMl, totalMl, unlockedSkins } from './logic/hydration';
+import { Activity, Log, Profile, LEGACY_SKIN_IDS, SKINS, baseGoalMl, currentStreak, dayKey, lifetimeMl, totalMl, unlockedSkins } from './logic/hydration';
 import { Vitality, computeVitality } from './logic/vitality';
 import { LevelInfo, levelFor, totalXp } from './logic/progress';
 import { ChestResult, rollChest } from './logic/gear';
@@ -38,13 +38,13 @@ const initial: State = {
   profile: { weightKg: 65, activity: 'moderate' as Activity, wakeHour: 7, sleepHour: 23 },
   log: {},
   goals: {},
-  activePip: 'bruno',
+  activePip: 'pip',
   bestStreak: 0,
   remindersOn: false,
   circleCode: '',
   circleToken: '',
   displayName: '',
-  petName: 'Bruno',
+  petName: 'Pip',
   chestsClaimed: [],
   ownedGear: [],
   equippedGear: [],
@@ -73,6 +73,29 @@ interface Ctx {
   reset: () => void;
 }
 
+
+function sanitizeState(raw: Partial<State>): State {
+  const merged: State = { ...initial, ...raw };
+  const profile = raw.profile && typeof raw.profile === 'object' ? { ...initial.profile, ...raw.profile } : initial.profile;
+  if (typeof profile.weightKg !== 'number' || !Number.isFinite(profile.weightKg)) profile.weightKg = initial.profile.weightKg;
+  if (profile.activity !== 'low' && profile.activity !== 'moderate' && profile.activity !== 'high') profile.activity = 'moderate';
+  if (typeof profile.wakeHour !== 'number') profile.wakeHour = initial.profile.wakeHour;
+  if (typeof profile.sleepHour !== 'number') profile.sleepHour = initial.profile.sleepHour;
+  merged.profile = profile;
+  merged.log = raw.log && typeof raw.log === 'object' ? raw.log : {};
+  merged.goals = raw.goals && typeof raw.goals === 'object' ? raw.goals : {};
+  merged.chestsClaimed = Array.isArray(raw.chestsClaimed) ? raw.chestsClaimed : [];
+  merged.ownedGear = Array.isArray(raw.ownedGear) ? raw.ownedGear : [];
+  merged.equippedGear = Array.isArray(raw.equippedGear) ? raw.equippedGear : [];
+  merged.answers = raw.answers && typeof raw.answers === 'object' ? raw.answers : {};
+  merged.bonusXp = typeof raw.bonusXp === 'number' && Number.isFinite(raw.bonusXp) ? raw.bonusXp : 0;
+  merged.bestStreak = typeof raw.bestStreak === 'number' && Number.isFinite(raw.bestStreak) ? raw.bestStreak : 0;
+  const skinId = LEGACY_SKIN_IDS[merged.activePip] ?? merged.activePip;
+  merged.activePip = SKINS.some((s) => s.id === skinId) ? skinId : 'pip';
+  if (!merged.petName || merged.petName === 'Bruno') merged.petName = 'Pip';
+  return merged;
+}
+
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -95,7 +118,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         if (raw) {
           try {
-            setState({ ...initial, ...JSON.parse(raw) });
+            setState(sanitizeState(JSON.parse(raw) as Partial<State>));
           } catch {
             // Corrupt data: keep a copy of it before anything can overwrite it, then start fresh.
             await AsyncStorage.setItem(BACKUP_KEY, raw);
@@ -147,7 +170,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const update = useCallback((patch: Partial<State>) => setState((s) => ({ ...s, ...patch })), []);
   const addWater = useCallback((ml: number) => {
     const now = new Date();
-    void writeWaterMl({ ml, start: now, end: now });
+    // Health sync is optional; never let a missing native module abort the sip.
+    void writeWaterMl({ ml, start: now, end: now }).catch(() => {});
     setState((s) => {
       const k = todayRef.current;
       const entries = [...(s.log[k] ?? []), { t: now.getTime(), ml }];
@@ -180,7 +204,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
     return result;
   }, []);
-  const reset = useCallback(() => { canSave.current = true; setState(initial); AsyncStorage.removeItem(KEY).catch(() => {}); }, []);
+  const reset = useCallback(() => {
+    canSave.current = false;
+    AsyncStorage.removeItem(KEY)
+      .catch(() => {})
+      .finally(() => {
+        canSave.current = true;
+        setState({ ...initial });
+      });
+  }, []);
 
   useEffect(() => {
     if (!ready) return;

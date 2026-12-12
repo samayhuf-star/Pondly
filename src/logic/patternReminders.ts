@@ -2,7 +2,7 @@ import { Log, dayKey } from './hydration';
 
 /** Friendly copy only. These are hydration reminders, not health or AI claims. */
 export const GENTLE_REMINDER_LINES = [
-  'Pip is ready for a sip.',
+  'Pip the axolotl is ready for a sip.',
   'A small glass keeps the pond full.',
   'Quick sip break. Your pond is waiting.',
   'Water check: how about 250 ml?',

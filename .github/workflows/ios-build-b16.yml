@@ -1,0 +1,27 @@
+name: iOS build (local EAS on GitHub macOS) + TestFlight upload
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: ls -d /Applications/Xcode_26* && sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci
+      - name: Build IPA locally (no EAS cloud)
+        env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}" }
+        run: npx -y eas-cli@latest build --platform ios --profile production --local --non-interactive --output ${{ github.workspace }}/pondly.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: pondly-ipa-b16, path: pondly.ipa }
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER: ${{ secrets.ASC_API_ISSUER_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          xcrun altool --upload-app -t ios -f pondly.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER"
