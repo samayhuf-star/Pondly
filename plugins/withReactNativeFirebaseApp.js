@@ -2,15 +2,17 @@
  * Wraps `@react-native-firebase/app` so Android prebuild does not require
  * `google-services.json` until that file exists.
  *
- * - iOS: always applies AppDelegate + GoogleService-Info.plist (needs
- *   `expo.ios.googleServicesFile`).
- * - Android: only applies google-services Gradle wiring when
- *   `expo.android.googleServicesFile` is set.
+ * Loads plugin internals by filesystem path because package "exports" block
+ * deep requires like `@react-native-firebase/app/plugin/build/ios`.
  */
+const path = require('path');
+const { createRequire } = require('module');
 const { createRunOncePlugin, withPlugins } = require('@expo/config-plugins');
-const ios = require('@react-native-firebase/app/plugin/build/ios');
-const android = require('@react-native-firebase/app/plugin/build/android');
-const pak = require('@react-native-firebase/app/package.json');
+
+const requireFromApp = createRequire(require.resolve('@react-native-firebase/app/package.json'));
+const pak = requireFromApp('./package.json');
+const ios = requireFromApp('./plugin/build/ios');
+const android = requireFromApp('./plugin/build/android');
 
 function withReactNativeFirebaseApp(config, props) {
   const chain = [
@@ -35,3 +37,6 @@ module.exports = createRunOncePlugin(
   `${pak.name}/ios-optional-android`,
   pak.version,
 );
+
+// Silence unused path import when bundlers tree-shake.
+void path;

@@ -28,6 +28,7 @@ import { AdBanner } from './src/ui/AdBanner';
 import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+import { screenshotShot } from './src/screenshotMode';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -37,13 +38,23 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
+function initialTabFromShot(): Tab {
+  const shot = screenshotShot();
+  if (shot === 'history') return 'history';
+  if (shot === 'pips') return 'pips';
+  if (shot === 'settings') return 'settings';
+  return 'today';
+}
+
 function Root() {
   const { colors, scheme } = useTheme();
   const [fontsLoaded] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   const { ready, state, goalToday, streak } = useStore();
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(initialTabFromShot);
   const [forecastOpen, setForecastOpen] = useState(false);
-  const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>({ open: false, placement: 'other' });
+  const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>(() => (
+    screenshotShot() === 'paywall' ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
+  ));
   const [pro, setPro] = useState(false);
   const [forecastUnlocked, setForecastUnlocked] = useState(false);
   const patterned = useRef(false);
@@ -82,15 +93,10 @@ function Root() {
     }
   }, [state.onboarded]);
 
-  // Dismissible paywall right after onboarding completes.
+  // Onboarding now ends on the paywall screen itself — no second prompt after finish.
   useEffect(() => {
-    if (!ready) return;
-    if (wasOnboarded.current === false && state.onboarded && !pro) {
-      markPaywallPrompt();
-      setPaywall({ open: true, placement: 'onboarding' });
-    }
     wasOnboarded.current = state.onboarded;
-  }, [ready, state.onboarded, pro]);
+  }, [state.onboarded]);
 
   // Streak milestone paywall (once per milestone).
   useEffect(() => {

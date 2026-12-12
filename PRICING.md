@@ -1,21 +1,19 @@
 # Pricing (standard of 22 Nov 2026, replaces the 17 Nov weekly-only plan)
 
-Plans, all behind a 7-day free trial:
+Plans (StoreKit via expo-iap — no RevenueCat). Annual includes a 7-day free trial:
 
-| Plan | Price | Product id |
-|---|---|---|
-| Weekly | $2.99 | `pondly_pro_weekly` |
-| Monthly | $5.99 | `pondly_pro_monthly` |
-| Annual | $29.99 | `pondly_pro_annual` |
-| Lifetime | $39.99 | `pondly_pro_lifetime` |
+| Plan | Price | Product id | Notes |
+|---|---|---|---|
+| Weekly | $2.99 | `pondly_pro_weekly` | Auto-renewing |
+| Monthly | $5.99 | `pondly_pro_monthly` | Auto-renewing |
+| Annual | $29.99 | `pondly_pro_annual` | 7-day free trial · highlighted on paywall. **Not** `pondly_pro_yearly`. |
+| Lifetime | $39.99 | `pondly_pro_lifetime` | Non-consumable · ASC id **6840389958** |
 
 ## Where each plan shows
-- Paywall (after onboarding, Settings, locked Pip, streak milestones, Thirst Forecast): **annual** and **monthly** only. Close button is always available (dismissible).
-- Lifetime: shown only in Settings, and only to people already paying on a recurring plan.
-- Weekly remains a valid App Store product that grants Pro if purchased historically.
+- Paywall (end of onboarding, Settings, locked Pip, streak milestones, Thirst Forecast): **all four** plans. Close button is always available (dismissible).
+- Weekly remains a valid App Store product that grants Pro.
 
 ## Store setup (native StoreKit via expo-iap — no RevenueCat)
 
-- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer; lifetime as a non-consumable.
-- Google Play (when Android ships): matching base plans and a 7-day free-trial offer.
+- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer on annual (and monthly if configured); lifetime as a non-consumable.
 - Entitlement is checked on launch with `getAvailablePurchases()` against the product ids above.

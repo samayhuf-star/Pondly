@@ -39,6 +39,7 @@ export function Paywall({
   const { width } = useWindowDimensions();
   const [plan, setPlan] = useState<PaywallPlanId>('annual');
   const [busy, setBusy] = useState(false);
+  const selected = PAYWALL_PLANS.find((p) => p.id === plan) ?? PAYWALL_PLANS[2];
 
   useEffect(() => {
     void track('paywall_shown', { placement });
@@ -77,6 +78,8 @@ export function Paywall({
     }
   };
 
+  const cta = selected.trial ? 'Start 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
+
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space.md, gap: space.md }} showsVerticalScrollIndicator={false}>
@@ -87,8 +90,8 @@ export function Paywall({
           </Pressable>
         </View>
 
-        <PondHero progress={0.55} width={width - space.screen * 2} height={200}>
-          <Pip size={170} mood="thrilled" live />
+        <PondHero progress={0.55} width={width - space.screen * 2} height={180}>
+          <Pip size={150} mood="thrilled" live />
         </PondHero>
 
         <View style={{ alignItems: 'center', gap: 4 }}>
@@ -112,24 +115,24 @@ export function Paywall({
 
         <View style={{ gap: space.sm, marginTop: space.xs }}>
           {PAYWALL_PLANS.map((p) => {
-            const selected = plan === p.id;
+            const isSelected = plan === p.id;
             return (
               <Pressable
                 key={p.id}
                 accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${p.name}, ${p.price}, 7-day free trial${p.badge ? `, ${p.badge}` : ''}`}
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${p.name}, ${p.price}${p.trial ? ', 7-day free trial' : ''}${p.badge ? `, ${p.badge}` : ''}`}
                 onPress={() => setPlan(p.id)}
-                style={[{ minHeight: 68, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: selected ? colors.blue : colors.line }, cardShadow(colors)]}
+                style={[{ minHeight: 64, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: isSelected ? colors.blue : colors.line }, cardShadow(colors)]}
               >
-                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? colors.blue : colors.line, backgroundColor: selected ? colors.blue : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                  {selected && <Icon name="check" size={14} color={colors.onPrimary} strokeWidth={3} />}
+                <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: isSelected ? colors.blue : colors.line, backgroundColor: isSelected ? colors.blue : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  {isSelected && <Icon name="check" size={14} color={colors.onPrimary} strokeWidth={3} />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ ...type.headline, color: colors.ink }}>{p.name}</Text>
                   <Text style={{ ...type.caption, color: colors.sub }}>{p.detail}</Text>
                 </View>
-                <Text style={{ ...type.headline, color: colors.ink }}>{p.price}</Text>
+                <Text style={{ ...type.subhead, color: colors.ink }}>{p.price}</Text>
                 {p.badge && (
                   <View style={{ position: 'absolute', top: -11, right: 16, backgroundColor: colors.blue, borderRadius: 999, paddingHorizontal: 10, height: 22, justifyContent: 'center' }}>
                     <Text style={{ fontSize: 12, fontWeight: '700', color: colors.onPrimary }}>{p.badge}</Text>
@@ -142,9 +145,13 @@ export function Paywall({
       </ScrollView>
 
       <View style={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.sm, gap: 10 }}>
-        <Button label="Start 7-day free trial" block onPress={checkout} disabled={busy} />
+        <Button label={cta} block onPress={checkout} disabled={busy} />
         <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
-          {`Free for 7 days, then ${PAYWALL_PLANS.find((p) => p.id === plan)?.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
+          {selected.trial
+            ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
+            : selected.id === 'lifetime'
+              ? 'One-time purchase. Pondly Pro stays unlocked on this Apple ID.'
+              : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="button" onPress={doRestore} style={{ ...type.caption, fontWeight: '600', color: colors.blue }}>Restore</Text>

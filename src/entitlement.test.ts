@@ -4,8 +4,9 @@ import {
   planStateFromPurchases,
   STREAK_PAYWALL_MILESTONES,
 } from './entitlement';
-import { PRODUCT_IDS, skuForPlan } from './products';
+import { PRODUCT_IDS, PAYWALL_PLANS, skuForPlan } from './products';
 import { dailyReminderCount } from './logic/hydration';
+import { onboardingStepEvent } from './analytics';
 
 describe('entitlement', () => {
   const now = Date.parse('2026-12-12T12:00:00Z');
@@ -61,9 +62,21 @@ describe('entitlement', () => {
 });
 
 describe('paywall products', () => {
-  it('maps annual and monthly plans to App Store product ids', () => {
-    expect(skuForPlan('annual')).toBe('pondly_pro_annual');
+  it('maps all four plans to App Store product ids (not yearly)', () => {
+    expect(skuForPlan('weekly')).toBe('pondly_pro_weekly');
     expect(skuForPlan('monthly')).toBe('pondly_pro_monthly');
+    expect(skuForPlan('annual')).toBe('pondly_pro_annual');
+    expect(skuForPlan('lifetime')).toBe('pondly_pro_lifetime');
+    expect(skuForPlan('annual')).not.toBe('pondly_pro_yearly');
+    expect(PAYWALL_PLANS.map((p) => p.id)).toEqual(['weekly', 'monthly', 'annual', 'lifetime']);
+    expect(PAYWALL_PLANS.find((p) => p.id === 'annual')?.trial).toBe(true);
+  });
+});
+
+describe('onboarding analytics', () => {
+  it('emits onboarding_step_N for each step index', () => {
+    expect(onboardingStepEvent(0)).toBe('onboarding_step_1');
+    expect(onboardingStepEvent(9)).toBe('onboarding_step_10');
   });
 });
 
