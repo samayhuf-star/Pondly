@@ -52,3 +52,20 @@ Confirm that app exists in the OneSignal dashboard for Pondly, with iOS push cre
 ## RevenueCat
 
 Removed. Do not set `EXPO_PUBLIC_RC_IOS_KEY` / RevenueCat offerings for Pondly anymore.
+
+## AdMob (non-subscriber ads)
+
+Publisher: **`pub-1744216572388334`**
+
+Code + Expo config plugin are wired (`react-native-google-mobile-ads`, ATT via `expo-tracking-transparency`, UMP consent, SKAdNetwork list). Until real IDs exist, **Google official TEST / sample IDs** are used.
+
+### Drop real IDs here
+
+1. **`src/admobConfig.ts`**
+   - Fill `REAL_ADMOB_APP_IDS.ios` / `.android` (`ca-app-pub-1744216572388334~…`)
+   - Fill `REAL_AD_UNIT_IDS.ios|android.banner` and `.interstitial` (`ca-app-pub-1744216572388334/…`)
+   - Set `USE_ADMOB_TEST_IDS = false`
+2. **`app.json`** → plugin `react-native-google-mobile-ads`
+   - Replace `iosAppId` / `androidAppId` with the same REAL app IDs (native crash if missing at build time)
+
+Create in AdMob console for apps `com.samay.pondly` (iOS + Android): one **adaptive banner** and one **interstitial** unit per platform. UMP / Privacy & messaging should be configured for that AdMob account before shipping personalized ads in the EEA.

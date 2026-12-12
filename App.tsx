@@ -15,8 +15,10 @@ import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { initPurchases, isPro, onProChange, prefetchProducts } from './src/purchases';
 import { initPush } from './src/push';
 import { initAnalytics } from './src/analytics';
+import { initAds } from './src/ads';
 import { scheduleReminders } from './src/reminders';
 import { consumeStreakPaywall } from './src/paywallTriggers';
+import { AdBanner } from './src/ui/AdBanner';
 import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
@@ -50,6 +52,7 @@ function Root() {
     try { initAnalytics(); } catch { /* optional */ }
     try { initPurchases(); } catch { /* purchases optional in this build */ }
     try { initPush(); } catch { /* push optional in this build */ }
+    try { initAds(); } catch { /* ads optional until AdMob IDs / native build */ }
     void prefetchProducts();
     isPro().then(setPro).catch(() => setPro(false));
     return onProChange(setPro);
@@ -114,6 +117,7 @@ function Root() {
           />
         )}
       </View>
+      {(tab === 'today' || tab === 'history') && !pro ? <AdBanner pro={pro} /> : null}
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: colors.line, shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8 }}>
         <View style={{ flexDirection: 'row', paddingTop: 6 }} accessibilityRole="tablist">
           {TABS.map((t) => {

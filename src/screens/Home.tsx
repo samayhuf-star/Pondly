@@ -14,6 +14,7 @@ import { cardShadow, fonts, space, type, useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
 import { moodFor } from '../logic/vitality';
 import { shouldCelebrateGoal } from '../logic/celebration';
+import { maybeShowGoalInterstitial } from '../ads';
 import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
@@ -97,7 +98,11 @@ export function Home() {
     prevMl.current = ml;
   }, [ml, goalToday, todayKey]);
 
-  const dismissCelebration = useCallback(() => setCelebrating(false), []);
+  const dismissCelebration = useCallback(() => {
+    setCelebrating(false);
+    // Natural break after goal celebration — frequency / first-session gated.
+    void maybeShowGoalInterstitial();
+  }, []);
   const progress = goalToday > 0 ? ml / goalToday : 0;
   const percent = Math.min(100, Math.round(progress * 100));
   const done = ml >= goalToday && goalToday > 0;
