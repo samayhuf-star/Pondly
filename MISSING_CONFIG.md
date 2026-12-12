@@ -58,15 +58,20 @@ Removed. Do not set `EXPO_PUBLIC_RC_IOS_KEY` / RevenueCat offerings for Pondly a
 
 Publisher: **`pub-1744216572388334`**
 
-Code + Expo config plugin are wired (`react-native-google-mobile-ads`, ATT via `expo-tracking-transparency`, UMP consent, SKAdNetwork list). Until real IDs exist, **Google official TEST / sample IDs** are used.
+Formats: banner, interstitial, rewarded, native, app-open. Free users only. Caps (code defaults, overridable via Firebase Remote Config): fullscreen **1 / 3 min** and **3 / session**; none during onboarding; none right after paywall; no app-open on first launch.
 
-### Drop real IDs here
+### Live (real) IDs
 
-1. **`src/admobConfig.ts`**
-   - Fill `REAL_ADMOB_APP_IDS.ios` / `.android` (`ca-app-pub-1744216572388334~…`)
-   - Fill `REAL_AD_UNIT_IDS.ios|android.banner` and `.interstitial` (`ca-app-pub-1744216572388334/…`)
-   - Set `USE_ADMOB_TEST_IDS = false`
-2. **`app.json`** → plugin `react-native-google-mobile-ads`
-   - Replace `iosAppId` / `androidAppId` with the same REAL app IDs (native crash if missing at build time)
+| | iOS | Android |
+|---|---|---|
+| App | `ca-app-pub-1744216572388334~8007518222` | `ca-app-pub-1744216572388334~4130310402` |
+| Banner | `…/3037941770` | `…/1504147066` |
+| Interstitial | `…/5381354880` | `…/8755951122` |
 
-Create in AdMob console for apps `com.samay.pondly` (iOS + Android): one **adaptive banner** and one **interstitial** unit per platform. UMP / Privacy & messaging should be configured for that AdMob account before shipping personalized ads in the EEA.
+App IDs are also set on the `react-native-google-mobile-ads` plugin in `app.json`.
+
+### TEST — replace with real
+
+Rewarded, native, and app-open still use Google official demo units in `src/admobConfig.ts` (`TEST_AD_UNIT_IDS`). Drop production unit IDs there (or via Remote Config keys `ads_unit_rewarded_*`, `ads_unit_native_*`, `ads_unit_app_open_*`).
+
+Remote Config also overrides: `ads_fullscreen_min_interval_ms`, `ads_fullscreen_max_per_session`, `ads_post_paywall_suppress_ms`.

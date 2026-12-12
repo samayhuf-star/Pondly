@@ -72,8 +72,8 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "androidAppId": "ca-app-pub-1744216572388334~4130310402",
+          "iosAppId": "ca-app-pub-1744216572388334~8007518222",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "Pondly uses this identifier to show you more relevant ads. You can still use Pondly if you decline.",
           "skAdNetworkItems": [

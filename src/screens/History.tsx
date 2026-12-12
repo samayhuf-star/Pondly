@@ -5,6 +5,7 @@ import { Screen } from '../ui/Screen';
 import { Card } from '../ui/Card';
 import { Icon, type IconName } from '../ui/Icon';
 import { space, type, useTheme } from '../ui/theme';
+import { AdNativeCard } from '../ui/AdNativeCard';
 import { dayKey, totalMl } from '../logic/hydration';
 import { useStore } from '../store';
 
@@ -15,7 +16,7 @@ const CHART_H = 168;
 
 interface Day { key: string; date: Date; ml: number; goal: number; isToday: boolean }
 
-export function History() {
+export function History({ pro = false }: { pro?: boolean }) {
   const { colors } = useTheme();
   const { state, goalToday, baseGoal, streak } = useStore();
   const [range, setRange] = useState<Range>('week');
@@ -105,6 +106,8 @@ export function History() {
             </Card>
           ))}
         </View>
+
+        {!pro ? <AdNativeCard pro={pro} /> : null}
 
         <Card style={{ paddingVertical: 4 }}>
           {days.slice().reverse().slice(0, 7).map((d, i) => {

@@ -46,7 +46,7 @@ export function AdBanner({ pro }: { pro: boolean }) {
     return () => { cancelled = true; };
   }, []);
 
-  if (!canShowBanner({ pro, adsReady: ready }) || !mod) return null;
+  if (!canShowBanner({ pro, adsReady: ready, onboarding: false }) || !mod) return null;
 
   const { BannerAd, BannerAdSize } = mod;
 

@@ -15,7 +15,13 @@ import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { initPurchases, isPro, onProChange, prefetchProducts } from './src/purchases';
 import { initPush } from './src/push';
 import { initAnalytics } from './src/analytics';
-import { initAds } from './src/ads';
+import {
+  hasForecastAdUnlock,
+  initAds,
+  markPaywallPrompt,
+  onForecastUnlockChange,
+  setAdsOnboarding,
+} from './src/ads';
 import { scheduleReminders } from './src/reminders';
 import { consumeStreakPaywall } from './src/paywallTriggers';
 import { AdBanner } from './src/ui/AdBanner';
@@ -39,12 +45,14 @@ function Root() {
   const [forecastOpen, setForecastOpen] = useState(false);
   const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>({ open: false, placement: 'other' });
   const [pro, setPro] = useState(false);
+  const [forecastUnlocked, setForecastUnlocked] = useState(false);
   const patterned = useRef(false);
   const wasOnboarded = useRef<boolean | null>(null);
   const streakChecked = useRef(false);
 
   const openPaywall = (placement: PaywallPlacement) => {
     if (pro) return;
+    markPaywallPrompt();
     setPaywall({ open: true, placement });
   };
 
@@ -55,10 +63,16 @@ function Root() {
     try { initAds(); } catch { /* ads optional until AdMob IDs / native build */ }
     void prefetchProducts();
     isPro().then(setPro).catch(() => setPro(false));
-    return onProChange(setPro);
+    const offPro = onProChange(setPro);
+    const offUnlock = onForecastUnlockChange((until) => {
+      setForecastUnlocked(until != null && until > Date.now());
+    });
+    setForecastUnlocked(hasForecastAdUnlock());
+    return () => { offPro(); offUnlock(); };
   }, []);
 
   useEffect(() => {
+    setAdsOnboarding(!state.onboarded);
     if (!state.onboarded) {
       setForecastOpen(false);
       setPaywall({ open: false, placement: 'other' });
@@ -72,6 +86,7 @@ function Root() {
   useEffect(() => {
     if (!ready) return;
     if (wasOnboarded.current === false && state.onboarded && !pro) {
+      markPaywallPrompt();
       setPaywall({ open: true, placement: 'onboarding' });
     }
     wasOnboarded.current = state.onboarded;
@@ -106,12 +121,12 @@ function Root() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={{ flex: 1 }}>
         {tab === 'today' && <Home />}
-        {tab === 'history' && <History />}
+        {tab === 'history' && <History pro={pro} />}
         {tab === 'pips' && <Pips pro={pro} onLockedPress={() => openPaywall('locked_pip')} />}
         {tab === 'settings' && (
           <Settings
             pro={pro}
-            onPro={() => setPro(true)}
+            onPro={() => { markPaywallPrompt(); setPro(true); }}
             onOpenForecast={() => setForecastOpen(true)}
             onOpenPaywall={() => openPaywall('settings')}
           />
@@ -142,16 +157,32 @@ function Root() {
       <Modal visible={forecastOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setForecastOpen(false)}>
         <Forecast
           pro={pro}
-          onPro={() => setPro(true)}
+          forecastUnlocked={forecastUnlocked}
+          onPro={() => { markPaywallPrompt(); setPro(true); }}
           onClose={() => setForecastOpen(false)}
           onOpenPaywall={() => { setForecastOpen(false); openPaywall('forecast'); }}
+          onForecastUnlocked={() => setForecastUnlocked(true)}
         />
       </Modal>
-      <Modal visible={paywall.open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywall((p) => ({ ...p, open: false }))}>
+      <Modal
+        visible={paywall.open}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => {
+          markPaywallPrompt();
+          setPaywall((p) => ({ ...p, open: false }));
+        }}
+      >
         <Paywall
           placement={paywall.placement}
-          onClose={() => setPaywall((p) => ({ ...p, open: false }))}
-          onPro={() => setPro(true)}
+          onClose={() => {
+            markPaywallPrompt();
+            setPaywall((p) => ({ ...p, open: false }));
+          }}
+          onPro={() => {
+            markPaywallPrompt();
+            setPro(true);
+          }}
         />
       </Modal>
     </View>

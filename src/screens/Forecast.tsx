@@ -8,14 +8,31 @@ import { forecastGoal, reminderTimes, reminderCountFor, formatReminderTime } fro
 import { useStore } from '../store';
 import { fetchTodayHigh } from '../weather';
 import { scheduleReminders } from '../reminders';
+import { showRewardedForecastUnlock } from '../ads';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 
-export function Forecast({ pro, onPro, onClose, onOpenPaywall }: { pro: boolean; onPro: () => void; onClose?: () => void; onOpenPaywall?: () => void }) {
+export function Forecast({
+  pro,
+  forecastUnlocked = false,
+  onPro,
+  onClose,
+  onOpenPaywall,
+  onForecastUnlocked,
+}: {
+  pro: boolean;
+  forecastUnlocked?: boolean;
+  onPro: () => void;
+  onClose?: () => void;
+  onOpenPaywall?: () => void;
+  onForecastUnlocked?: () => void;
+}) {
   const { colors } = useTheme();
   const { state, baseGoal, goalToday, setTodayGoal } = useStore();
   const [tempC, setTempC] = useState<number | null>(null);
   const [status, setStatus] = useState<'loading' | 'ok' | 'denied' | 'error'>('loading');
   const [workout, setWorkout] = useState(0);
+  const [rewardBusy, setRewardBusy] = useState(false);
+  const canApply = pro || forecastUnlocked;
 
   const load = useCallback(() => {
     fetchTodayHigh().then((r) => {
@@ -28,13 +45,31 @@ export function Forecast({ pro, onPro, onClose, onOpenPaywall }: { pro: boolean;
   const times = reminderTimes(state.profile.wakeHour, state.profile.sleepHour, Math.min(3, reminderCountFor(f.goalMl)));
 
   const apply = async () => {
-    if (!pro) {
+    if (!canApply) {
       onOpenPaywall?.();
       return;
     }
     setTodayGoal(f.goalMl);
     if (state.remindersOn) await scheduleReminders(state.profile.wakeHour, state.profile.sleepHour, f.goalMl, state.log);
     Alert.alert('Goal updated', `Today's goal is ${f.goalMl.toLocaleString()} ml.`);
+  };
+
+  const watchAd = async () => {
+    if (rewardBusy || canApply) return;
+    setRewardBusy(true);
+    try {
+      const result = await showRewardedForecastUnlock();
+      if (result === 'granted') {
+        onForecastUnlocked?.();
+        Alert.alert('Forecast unlocked', 'Thirst Forecast is yours for the next 24 hours.');
+      } else if (result === 'blocked') {
+        Alert.alert('Try again soon', 'Ads are pacing themselves. You can also unlock with Pondly Pro.');
+      } else if (result === 'failed') {
+        Alert.alert('Ad unavailable', 'Could not load a rewarded ad right now.');
+      }
+    } finally {
+      setRewardBusy(false);
+    }
   };
 
   const row = (label: string, v: string) => (
@@ -99,10 +134,20 @@ export function Forecast({ pro, onPro, onClose, onOpenPaywall }: { pro: boolean;
           </View>
         </View>
 
-        <Button label={pro ? `Use ${f.goalMl.toLocaleString()} ml today` : 'Unlock with Pondly Pro'} onPress={apply} disabled={goalToday === f.goalMl && pro} />
-        {!pro && (
+        <Button
+          label={canApply ? `Use ${f.goalMl.toLocaleString()} ml today` : 'Unlock with Pondly Pro'}
+          onPress={apply}
+          disabled={goalToday === f.goalMl && canApply}
+        />
+        {!canApply && (
           <>
-            <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>The forecast is free to preview. Applying it to your goal is a Pro feature.</Text>
+            <Button
+              label={rewardBusy ? 'Loading ad…' : 'Watch an ad to unlock for 24h'}
+              kind="ghost"
+              onPress={watchAd}
+              disabled={rewardBusy}
+            />
+            <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>The forecast is free to preview. Applying it to your goal is a Pro feature — or unlock once with a short ad.</Text>
             <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600', fontSize: 13, lineHeight: 18 }}>
               Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown until you cancel. See the{' '}
               <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Use</Text>
@@ -110,6 +155,9 @@ export function Forecast({ pro, onPro, onClose, onOpenPaywall }: { pro: boolean;
               <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</Text>.
             </Text>
           </>
+        )}
+        {forecastUnlocked && !pro && (
+          <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>Ad unlock active — Thirst Forecast is open for 24 hours.</Text>
         )}
       </ScrollView>
     </Screen>

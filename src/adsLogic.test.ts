@@ -1,81 +1,133 @@
 import {
   adsAllowedForEntitlement,
   canShowBanner,
+  canShowFullscreen,
   canShowInterstitial,
+  canShowNative,
+  DEFAULT_ADS_CAPS,
+  isForecastUnlockActive,
 } from './adsLogic';
 import {
   ADMOB_PUBLISHER_ID,
-  INTERSTITIAL_MIN_INTERVAL_MS,
+  DEFAULT_FULLSCREEN_MAX_PER_SESSION,
+  DEFAULT_FULLSCREEN_MIN_INTERVAL_MS,
   REAL_AD_UNIT_IDS,
+  REAL_ADMOB_APP_IDS,
+  RC_KEYS,
   TEST_AD_UNIT_IDS,
-  USE_ADMOB_TEST_IDS,
-  bannerUnitId,
-  interstitialUnitId,
+  resolveUnitId,
 } from './admobConfig';
+import { capsFromValues } from './adsRemoteConfig';
 
-describe('ad gating', () => {
-  it('hides banners for Pro subscribers', () => {
-    expect(canShowBanner({ pro: true, adsReady: true })).toBe(false);
-  });
+const readyFree = { pro: false, adsReady: true, onboarding: false };
 
-  it('shows banners for free users once ads are ready', () => {
-    expect(canShowBanner({ pro: false, adsReady: true })).toBe(true);
-    expect(canShowBanner({ pro: false, adsReady: false })).toBe(false);
-  });
-
-  it('stops all ads immediately after entitlement', () => {
+describe('ad entitlement gating', () => {
+  it('never shows ads to Pro subscribers', () => {
     expect(adsAllowedForEntitlement(true)).toBe(false);
-    expect(adsAllowedForEntitlement(false)).toBe(true);
+    expect(canShowBanner({ ...readyFree, pro: true })).toBe(false);
+    expect(canShowNative({ ...readyFree, pro: true })).toBe(false);
+    expect(canShowFullscreen({
+      ...readyFree, pro: true, format: 'interstitial', isFirstLaunch: false,
+      sessionFullscreenCount: 0, lastFullscreenAtMs: null, lastPaywallPromptAtMs: null, nowMs: 1e6,
+    })).toBe(false);
+  });
+
+  it('hides banner and native during onboarding', () => {
+    expect(canShowBanner({ ...readyFree, onboarding: true })).toBe(false);
+    expect(canShowNative({ ...readyFree, onboarding: true })).toBe(false);
+  });
+
+  it('shows banner and native for free ready users', () => {
+    expect(canShowBanner(readyFree)).toBe(true);
+    expect(canShowNative(readyFree)).toBe(true);
   });
 });
 
-describe('interstitial frequency cap', () => {
+describe('fullscreen caps', () => {
   const base = {
-    pro: false,
-    adsReady: true,
-    isFirstSession: false,
-    lastShownAtMs: null as number | null,
+    ...readyFree,
+    format: 'interstitial' as const,
+    isFirstLaunch: false,
+    sessionFullscreenCount: 0,
+    lastFullscreenAtMs: null as number | null,
+    lastPaywallPromptAtMs: null as number | null,
     nowMs: 1_000_000,
   };
 
-  it('blocks interstitials in the first session', () => {
-    expect(canShowInterstitial({ ...base, isFirstSession: true })).toBe(false);
+  it('blocks fullscreen during onboarding', () => {
+    expect(canShowFullscreen({ ...base, onboarding: true })).toBe(false);
   });
 
-  it('blocks interstitials for Pro users', () => {
-    expect(canShowInterstitial({ ...base, pro: true })).toBe(false);
+  it('blocks app-open on first launch but allows interstitial', () => {
+    expect(canShowFullscreen({ ...base, format: 'appOpen', isFirstLaunch: true })).toBe(false);
+    expect(canShowFullscreen({ ...base, format: 'interstitial', isFirstLaunch: true })).toBe(true);
   });
 
-  it('allows an interstitial after the first session with no prior show', () => {
-    expect(canShowInterstitial(base)).toBe(true);
+  it('enforces 1 per 3 minutes across fullscreen formats', () => {
+    expect(canShowFullscreen({
+      ...base,
+      lastFullscreenAtMs: base.nowMs - DEFAULT_FULLSCREEN_MIN_INTERVAL_MS + 1,
+    })).toBe(false);
+    expect(canShowFullscreen({
+      ...base,
+      lastFullscreenAtMs: base.nowMs - DEFAULT_FULLSCREEN_MIN_INTERVAL_MS,
+    })).toBe(true);
   });
 
-  it('enforces a 3-minute gap between interstitials', () => {
-    expect(
-      canShowInterstitial({
-        ...base,
-        lastShownAtMs: base.nowMs - INTERSTITIAL_MIN_INTERVAL_MS + 1,
-      }),
-    ).toBe(false);
-    expect(
-      canShowInterstitial({
-        ...base,
-        lastShownAtMs: base.nowMs - INTERSTITIAL_MIN_INTERVAL_MS,
-      }),
-    ).toBe(true);
+  it('enforces max 3 fullscreen ads per session', () => {
+    expect(canShowFullscreen({
+      ...base,
+      sessionFullscreenCount: DEFAULT_FULLSCREEN_MAX_PER_SESSION,
+    })).toBe(false);
+    expect(canShowFullscreen({
+      ...base,
+      sessionFullscreenCount: DEFAULT_FULLSCREEN_MAX_PER_SESSION - 1,
+    })).toBe(true);
+  });
+
+  it('suppresses fullscreen right after a paywall or purchase prompt', () => {
+    expect(canShowFullscreen({
+      ...base,
+      lastPaywallPromptAtMs: base.nowMs - 1_000,
+    })).toBe(false);
+    expect(canShowFullscreen({
+      ...base,
+      lastPaywallPromptAtMs: base.nowMs - DEFAULT_ADS_CAPS.postPaywallSuppressMs,
+    })).toBe(true);
+  });
+
+  it('keeps canShowInterstitial as a thin wrapper', () => {
+    expect(canShowInterstitial({ ...base, isFirstSession: false })).toBe(true);
   });
 });
 
-describe('admob config placeholders', () => {
-  it('uses Google test unit IDs while USE_ADMOB_TEST_IDS is true', () => {
-    expect(USE_ADMOB_TEST_IDS).toBe(true);
+describe('rewarded forecast unlock', () => {
+  it('expires after 24h window', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    expect(isForecastUnlockActive(now + 1, now)).toBe(true);
+    expect(isForecastUnlockActive(now - 1, now)).toBe(false);
+    expect(isForecastUnlockActive(null, now)).toBe(false);
+  });
+});
+
+describe('admob IDs and remote overrides', () => {
+  it('uses real banner/interstitial and TEST rewarded/native/app-open', () => {
     expect(ADMOB_PUBLISHER_ID).toBe('pub-1744216572388334');
-    expect(bannerUnitId('ios')).toBe(TEST_AD_UNIT_IDS.banner);
-    expect(interstitialUnitId('android')).toBe(TEST_AD_UNIT_IDS.interstitial);
+    expect(REAL_ADMOB_APP_IDS.ios).toBe('ca-app-pub-1744216572388334~8007518222');
+    expect(REAL_ADMOB_APP_IDS.android).toBe('ca-app-pub-1744216572388334~4130310402');
+    expect(resolveUnitId('banner', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.banner);
+    expect(resolveUnitId('interstitial', 'android')).toBe(REAL_AD_UNIT_IDS.android.interstitial);
+    expect(resolveUnitId('rewarded', 'ios')).toBe(TEST_AD_UNIT_IDS.rewarded.ios);
+    expect(resolveUnitId('native', 'android')).toBe(TEST_AD_UNIT_IDS.native.android);
+    expect(resolveUnitId('appOpen', 'ios')).toBe(TEST_AD_UNIT_IDS.appOpen.ios);
   });
 
-  it('keeps real ID slots under the Pondly publisher prefix', () => {
-    expect(REAL_AD_UNIT_IDS.ios.banner.startsWith('ca-app-pub-1744216572388334/')).toBe(true);
-    expect(REAL_AD_UNIT_IDS.android.interstitial.startsWith('ca-app-pub-1744216572388334/')).toBe(true);
+  it('lets Remote Config override unit IDs and caps with fallbacks', () => {
+    const overridden = resolveUnitId('banner', 'ios', {
+      [RC_KEYS.bannerIos]: 'ca-app-pub-1744216572388334/9999999999',
+    });
+    expect(overridden).toBe('ca-app-pub-1744216572388334/9999999999');
+    expect(capsFromValues({ minIntervalMs: 0, maxPerSession: -1 }).minIntervalMs).toBe(DEFAULT_FULLSCREEN_MIN_INTERVAL_MS);
+    expect(capsFromValues({ minIntervalMs: 60_000, maxPerSession: 5 }).maxPerSession).toBe(5);
   });
 });
