@@ -28,8 +28,9 @@ export function AdNativeCard({ pro, onboarding = false }: { pro: boolean; onboar
   const [ready, setReady] = useState(getAdsReady());
   const [payload, setPayload] = useState<{
     ad: LoadedNativeAd;
-    NativeAdView: React.ComponentType<Record<string, unknown>>;
-    NativeAsset: React.ComponentType<Record<string, unknown>>;
+    // Dynamic native components from react-native-google-mobile-ads
+    NativeAdView: React.ComponentType<{ nativeAd: LoadedNativeAd; style?: object; children?: React.ReactNode }>;
+    NativeAsset: React.ComponentType<{ assetType: string; children: React.ReactElement }>;
     NativeAssetType: Record<string, string>;
   } | null>(null);
 
@@ -55,8 +56,8 @@ export function AdNativeCard({ pro, onboarding = false }: { pro: boolean; onboar
         loaded = nativeAd as unknown as LoadedNativeAd;
         setPayload({
           ad: loaded,
-          NativeAdView: m.NativeAdView,
-          NativeAsset: m.NativeAsset,
+          NativeAdView: m.NativeAdView as unknown as React.ComponentType<{ nativeAd: LoadedNativeAd; style?: object; children?: React.ReactNode }>,
+          NativeAsset: m.NativeAsset as unknown as React.ComponentType<{ assetType: string; children: React.ReactElement }>,
           NativeAssetType: m.NativeAssetType as unknown as Record<string, string>,
         });
       } catch {
