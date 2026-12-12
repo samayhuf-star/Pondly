@@ -1,10 +1,11 @@
 /**
  * Pondly AdMob — publisher pub-1744216572388334
  *
- * Real App + banner + interstitial IDs are live.
- * Rewarded / native / app-open still use Google's official TEST units
- * until Samay drops production unit IDs (search "TEST — replace with real").
+ * Real App + banner + interstitial on both platforms.
+ * Android rewarded / native / app-open are live.
+ * iOS rewarded / native / app-open stay on Google TEST units until IDs arrive.
  *
+ * In __DEV__, unit defaults are Google's official demo IDs (no production inventory).
  * Unit IDs and fullscreen caps can be overridden via Firebase Remote Config
  * (see RC_KEYS); code defaults always win as fallback.
  */
@@ -20,7 +21,7 @@ export const REAL_ADMOB_APP_IDS = {
   android: 'ca-app-pub-1744216572388334~4130310402',
 } as const;
 
-/** Production ad units (banner + interstitial). */
+/** Production ad units. iOS rewarded/native/app-open are omitted until real IDs land. */
 export const REAL_AD_UNIT_IDS = {
   ios: {
     banner: 'ca-app-pub-1744216572388334/3037941770',
@@ -29,14 +30,25 @@ export const REAL_AD_UNIT_IDS = {
   android: {
     banner: 'ca-app-pub-1744216572388334/1504147066',
     interstitial: 'ca-app-pub-1744216572388334/8755951122',
+    rewarded: 'ca-app-pub-1744216572388334/4036483629',
+    native: 'ca-app-pub-1744216572388334/7784156947',
+    appOpen: 'ca-app-pub-1744216572388334/4561555244',
   },
 } as const;
 
 /**
- * TEST — replace with real.
- * Google official demo units (platform-specific, from Google Mobile Ads TestIds).
+ * Google official demo units (platform-specific).
+ * Used for iOS rewarded/native/app-open (pending) and for all formats in __DEV__.
  */
 export const TEST_AD_UNIT_IDS = {
+  banner: {
+    ios: 'ca-app-pub-3940256099942544/2934735716',
+    android: 'ca-app-pub-3940256099942544/6300978111',
+  },
+  interstitial: {
+    ios: 'ca-app-pub-3940256099942544/4411468910',
+    android: 'ca-app-pub-3940256099942544/1033173712',
+  },
   rewarded: {
     ios: 'ca-app-pub-3940256099942544/1712485313',
     android: 'ca-app-pub-3940256099942544/5224354917',
@@ -76,13 +88,27 @@ export const RC_KEYS = {
   postPaywallSuppressMs: 'ads_post_paywall_suppress_ms',
 } as const;
 
-export function defaultUnitId(format: AdFormat, platform: AdPlatform): string {
+/** Always Google demo units — used in __DEV__ and for pending iOS formats. */
+export function googleTestUnitId(format: AdFormat, platform: AdPlatform): string {
+  return TEST_AD_UNIT_IDS[format][platform];
+}
+
+/** Release defaults (no __DEV__ swap). */
+export function productionDefaultUnitId(format: AdFormat, platform: AdPlatform): string {
   if (format === 'banner') return REAL_AD_UNIT_IDS[platform].banner;
   if (format === 'interstitial') return REAL_AD_UNIT_IDS[platform].interstitial;
-  // TEST — replace with real
-  if (format === 'rewarded') return TEST_AD_UNIT_IDS.rewarded[platform];
-  if (format === 'native') return TEST_AD_UNIT_IDS.native[platform];
-  return TEST_AD_UNIT_IDS.appOpen[platform];
+  if (platform === 'android') {
+    if (format === 'rewarded') return REAL_AD_UNIT_IDS.android.rewarded;
+    if (format === 'native') return REAL_AD_UNIT_IDS.android.native;
+    return REAL_AD_UNIT_IDS.android.appOpen;
+  }
+  // iOS rewarded / native / app-open — TEST until real IDs arrive
+  return googleTestUnitId(format, 'ios');
+}
+
+export function defaultUnitId(format: AdFormat, platform: AdPlatform): string {
+  if (typeof __DEV__ !== 'undefined' && __DEV__) return googleTestUnitId(format, platform);
+  return productionDefaultUnitId(format, platform);
 }
 
 export function rcKeyForUnit(format: AdFormat, platform: AdPlatform): string {
@@ -98,18 +124,22 @@ export function rcKeyForUnit(format: AdFormat, platform: AdPlatform): string {
 
 /** Remote Config defaults object (string / number values as RC requires). */
 export function remoteConfigDefaults(_platform: AdPlatform): Record<string, string | number> {
+  const unit = (format: AdFormat, platform: AdPlatform) =>
+    (typeof __DEV__ !== 'undefined' && __DEV__)
+      ? googleTestUnitId(format, platform)
+      : productionDefaultUnitId(format, platform);
+
   return {
-    [RC_KEYS.bannerIos]: REAL_AD_UNIT_IDS.ios.banner,
-    [RC_KEYS.bannerAndroid]: REAL_AD_UNIT_IDS.android.banner,
-    [RC_KEYS.interstitialIos]: REAL_AD_UNIT_IDS.ios.interstitial,
-    [RC_KEYS.interstitialAndroid]: REAL_AD_UNIT_IDS.android.interstitial,
-    // TEST — replace with real
-    [RC_KEYS.rewardedIos]: TEST_AD_UNIT_IDS.rewarded.ios,
-    [RC_KEYS.rewardedAndroid]: TEST_AD_UNIT_IDS.rewarded.android,
-    [RC_KEYS.nativeIos]: TEST_AD_UNIT_IDS.native.ios,
-    [RC_KEYS.nativeAndroid]: TEST_AD_UNIT_IDS.native.android,
-    [RC_KEYS.appOpenIos]: TEST_AD_UNIT_IDS.appOpen.ios,
-    [RC_KEYS.appOpenAndroid]: TEST_AD_UNIT_IDS.appOpen.android,
+    [RC_KEYS.bannerIos]: unit('banner', 'ios'),
+    [RC_KEYS.bannerAndroid]: unit('banner', 'android'),
+    [RC_KEYS.interstitialIos]: unit('interstitial', 'ios'),
+    [RC_KEYS.interstitialAndroid]: unit('interstitial', 'android'),
+    [RC_KEYS.rewardedIos]: unit('rewarded', 'ios'),
+    [RC_KEYS.rewardedAndroid]: unit('rewarded', 'android'),
+    [RC_KEYS.nativeIos]: unit('native', 'ios'),
+    [RC_KEYS.nativeAndroid]: unit('native', 'android'),
+    [RC_KEYS.appOpenIos]: unit('appOpen', 'ios'),
+    [RC_KEYS.appOpenAndroid]: unit('appOpen', 'android'),
     [RC_KEYS.fullscreenMinIntervalMs]: DEFAULT_FULLSCREEN_MIN_INTERVAL_MS,
     [RC_KEYS.fullscreenMaxPerSession]: DEFAULT_FULLSCREEN_MAX_PER_SESSION,
     [RC_KEYS.postPaywallSuppressMs]: DEFAULT_POST_PAYWALL_SUPPRESS_MS,

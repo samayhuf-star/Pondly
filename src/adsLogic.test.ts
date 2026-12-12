@@ -15,6 +15,7 @@ import {
   REAL_ADMOB_APP_IDS,
   RC_KEYS,
   TEST_AD_UNIT_IDS,
+  productionDefaultUnitId,
   resolveUnitId,
 } from './admobConfig';
 import { capsFromValues } from './adsRemoteConfig';
@@ -111,18 +112,26 @@ describe('rewarded forecast unlock', () => {
 });
 
 describe('admob IDs and remote overrides', () => {
-  it('uses real banner/interstitial and TEST rewarded/native/app-open', () => {
+  it('ships real Android rewarded/native/app-open; iOS those stay TEST', () => {
     expect(ADMOB_PUBLISHER_ID).toBe('pub-1744216572388334');
     expect(REAL_ADMOB_APP_IDS.ios).toBe('ca-app-pub-1744216572388334~8007518222');
     expect(REAL_ADMOB_APP_IDS.android).toBe('ca-app-pub-1744216572388334~4130310402');
-    expect(resolveUnitId('banner', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.banner);
-    expect(resolveUnitId('interstitial', 'android')).toBe(REAL_AD_UNIT_IDS.android.interstitial);
-    expect(resolveUnitId('rewarded', 'ios')).toBe(TEST_AD_UNIT_IDS.rewarded.ios);
-    expect(resolveUnitId('native', 'android')).toBe(TEST_AD_UNIT_IDS.native.android);
-    expect(resolveUnitId('appOpen', 'ios')).toBe(TEST_AD_UNIT_IDS.appOpen.ios);
+    expect(REAL_AD_UNIT_IDS.android.rewarded).toBe('ca-app-pub-1744216572388334/4036483629');
+    expect(REAL_AD_UNIT_IDS.android.native).toBe('ca-app-pub-1744216572388334/7784156947');
+    expect(REAL_AD_UNIT_IDS.android.appOpen).toBe('ca-app-pub-1744216572388334/4561555244');
+    expect(productionDefaultUnitId('banner', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.banner);
+    expect(productionDefaultUnitId('interstitial', 'android')).toBe(REAL_AD_UNIT_IDS.android.interstitial);
+    expect(productionDefaultUnitId('rewarded', 'android')).toBe(REAL_AD_UNIT_IDS.android.rewarded);
+    expect(productionDefaultUnitId('native', 'android')).toBe(REAL_AD_UNIT_IDS.android.native);
+    expect(productionDefaultUnitId('appOpen', 'android')).toBe(REAL_AD_UNIT_IDS.android.appOpen);
+    expect(productionDefaultUnitId('rewarded', 'ios')).toBe(TEST_AD_UNIT_IDS.rewarded.ios);
+    expect(productionDefaultUnitId('native', 'ios')).toBe(TEST_AD_UNIT_IDS.native.ios);
+    expect(productionDefaultUnitId('appOpen', 'ios')).toBe(TEST_AD_UNIT_IDS.appOpen.ios);
   });
 
-  it('lets Remote Config override unit IDs and caps with fallbacks', () => {
+  it('uses Google TEST unit defaults in __DEV__ and still honors RC overrides', () => {
+    expect(resolveUnitId('rewarded', 'android')).toBe(TEST_AD_UNIT_IDS.rewarded.android);
+    expect(resolveUnitId('native', 'ios')).toBe(TEST_AD_UNIT_IDS.native.ios);
     const overridden = resolveUnitId('banner', 'ios', {
       [RC_KEYS.bannerIos]: 'ca-app-pub-1744216572388334/9999999999',
     });

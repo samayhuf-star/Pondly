@@ -67,11 +67,16 @@ Formats: banner, interstitial, rewarded, native, app-open. Free users only. Caps
 | App | `ca-app-pub-1744216572388334~8007518222` | `ca-app-pub-1744216572388334~4130310402` |
 | Banner | `…/3037941770` | `…/1504147066` |
 | Interstitial | `…/5381354880` | `…/8755951122` |
+| Rewarded | TEST (pending) | `…/4036483629` |
+| Native | TEST (pending) | `…/7784156947` |
+| App-open | TEST (pending) | `…/4561555244` |
 
 App IDs are also set on the `react-native-google-mobile-ads` plugin in `app.json`.
 
-### TEST — replace with real
+### TEST — iOS rewarded / native / app-open
 
-Rewarded, native, and app-open still use Google official demo units in `src/admobConfig.ts` (`TEST_AD_UNIT_IDS`). Drop production unit IDs there (or via Remote Config keys `ads_unit_rewarded_*`, `ads_unit_native_*`, `ads_unit_app_open_*`).
+iOS rewarded, native, and app-open still use Google official demo units in `src/admobConfig.ts` (`TEST_AD_UNIT_IDS`) until real iOS unit IDs arrive. Drop them into `REAL_AD_UNIT_IDS.ios` (or via Remote Config keys `ads_unit_rewarded_ios`, `ads_unit_native_ios`, `ads_unit_app_open_ios`).
+
+`__DEV__` always defaults to Google demo units so local builds never hit production inventory; Remote Config can still override. Release builds use the table above.
 
 Remote Config also overrides: `ads_fullscreen_min_interval_ms`, `ads_fullscreen_max_per_session`, `ads_post_paywall_suppress_ms`.
