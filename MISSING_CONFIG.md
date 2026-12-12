@@ -17,19 +17,22 @@ Create them in one subscription group (lifetime as a non-consumable). Attach a *
 
 Code expects React Native Firebase (`@react-native-firebase/app` + `@react-native-firebase/analytics`).
 
-Add these files at the repo root (do not invent keys — download from Firebase Console):
+### iOS — done
 
-1. `GoogleService-Info.plist` — iOS app for bundle id `com.samay.pondly`
-2. `google-services.json` — Android app for package `com.samay.pondly`
+- File committed: `GoogleService-Info.plist` (project **`krosz-apps`**, bundle **`com.samay.pondly`**)
+- `app.json`: `expo.ios.googleServicesFile` → `./GoogleService-Info.plist`
+- Plugin: `./plugins/withReactNativeFirebaseApp` (wraps RNFirebase so Android is optional)
 
-Then set in `app.json`:
+### Android — pending
 
-```json
-"ios": { "googleServicesFile": "./GoogleService-Info.plist" },
-"android": { "googleServicesFile": "./google-services.json" }
-```
+Firebase app slot cap: **no** `google-services.json` yet for `com.samay.pondly`.
 
-Suggested Firebase project: create or reuse a **Pondly** / **krosz** Firebase project with Analytics enabled for that iOS (and Android) app.
+When available:
+
+1. Add `google-services.json` at the repo root (force-add if ignored)
+2. Set `expo.android.googleServicesFile` → `./google-services.json` in `app.json`
+
+Until then, Android prebuild skips google-services Gradle wiring (no crash). Analytics still no-ops on Android without the file.
 
 Events already logged when Analytics is available:
 
@@ -38,8 +41,6 @@ Events already logged when Analytics is available:
 - `paywall_shown` (param `placement`)
 - `purchase_started` / `purchase_completed` (param `product_id`)
 - `purchase_restored`
-
-Until the plist/json files exist, analytics silently no-ops.
 
 ## OneSignal
 

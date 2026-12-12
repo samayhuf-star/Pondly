@@ -28,7 +28,8 @@
             ]
           }
         ]
-      }
+      },
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "plugins": [
       [
@@ -60,7 +61,7 @@
           "mode": "production"
         }
       ],
-      "@react-native-firebase/app",
+      "./plugins/withReactNativeFirebaseApp",
       "@react-native-firebase/analytics",
       [
         "expo-tracking-transparency",
