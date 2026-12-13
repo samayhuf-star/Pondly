@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.samay.pondly",
       "supportsTablet": false,
-      "buildNumber": "21",
+      "buildNumber": "22",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -27,6 +27,10 @@
               "CA92.1"
             ]
           }
+        ],
+        "NSPrivacyTrackingDomains": [
+          "googleads.g.doubleclick.net",
+          "pagead2.googlesyndication.com"
         ]
       },
       "googleServicesFile": "./GoogleService-Info.plist"
