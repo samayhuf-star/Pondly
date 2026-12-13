@@ -112,21 +112,24 @@ describe('rewarded forecast unlock', () => {
 });
 
 describe('admob IDs and remote overrides', () => {
-  it('ships real Android rewarded/native/app-open; iOS those stay TEST', () => {
+  it('ships real rewarded/native/app-open on both iOS and Android', () => {
     expect(ADMOB_PUBLISHER_ID).toBe('pub-1744216572388334');
     expect(REAL_ADMOB_APP_IDS.ios).toBe('ca-app-pub-1744216572388334~8007518222');
     expect(REAL_ADMOB_APP_IDS.android).toBe('ca-app-pub-1744216572388334~4130310402');
+    expect(REAL_AD_UNIT_IDS.ios.rewarded).toBe('ca-app-pub-1744216572388334/8309228569');
+    expect(REAL_AD_UNIT_IDS.ios.native).toBe('ca-app-pub-1744216572388334/2949090670');
+    expect(REAL_AD_UNIT_IDS.ios.appOpen).toBe('ca-app-pub-1744216572388334/5157993601');
     expect(REAL_AD_UNIT_IDS.android.rewarded).toBe('ca-app-pub-1744216572388334/4036483629');
     expect(REAL_AD_UNIT_IDS.android.native).toBe('ca-app-pub-1744216572388334/7784156947');
     expect(REAL_AD_UNIT_IDS.android.appOpen).toBe('ca-app-pub-1744216572388334/4561555244');
     expect(productionDefaultUnitId('banner', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.banner);
     expect(productionDefaultUnitId('interstitial', 'android')).toBe(REAL_AD_UNIT_IDS.android.interstitial);
+    expect(productionDefaultUnitId('rewarded', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.rewarded);
+    expect(productionDefaultUnitId('native', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.native);
+    expect(productionDefaultUnitId('appOpen', 'ios')).toBe(REAL_AD_UNIT_IDS.ios.appOpen);
     expect(productionDefaultUnitId('rewarded', 'android')).toBe(REAL_AD_UNIT_IDS.android.rewarded);
     expect(productionDefaultUnitId('native', 'android')).toBe(REAL_AD_UNIT_IDS.android.native);
     expect(productionDefaultUnitId('appOpen', 'android')).toBe(REAL_AD_UNIT_IDS.android.appOpen);
-    expect(productionDefaultUnitId('rewarded', 'ios')).toBe(TEST_AD_UNIT_IDS.rewarded.ios);
-    expect(productionDefaultUnitId('native', 'ios')).toBe(TEST_AD_UNIT_IDS.native.ios);
-    expect(productionDefaultUnitId('appOpen', 'ios')).toBe(TEST_AD_UNIT_IDS.appOpen.ios);
   });
 
   it('uses Google TEST unit defaults in __DEV__ and still honors RC overrides', () => {

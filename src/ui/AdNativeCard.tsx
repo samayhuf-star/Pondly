@@ -21,7 +21,7 @@ type LoadedNativeAd = {
 
 /**
  * Native ad card for the History feed (free users only).
- * Uses the platform native unit from admobConfig (Android real; iOS Google TEST until live).
+ * Uses the platform native unit from admobConfig.
  */
 export function AdNativeCard({ pro, onboarding = false }: { pro: boolean; onboarding?: boolean }) {
   const { colors } = useTheme();
