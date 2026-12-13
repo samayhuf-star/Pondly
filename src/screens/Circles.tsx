@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../ui/Text';
-import { Capy } from '../ui/Capy';
+import { PipFigure } from '../ui/PipFigure';
 import { Pond } from '../ui/Pond';
 import { Button } from '../ui/Button';
 import { useTheme } from '../ui/theme';
@@ -64,7 +64,7 @@ export function Circles() {
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <Text style={{ fontSize: 30, fontWeight: '800', color: colors.ink }}>Circles</Text>
           <View style={{ backgroundColor: colors.blueSoft, borderRadius: 28, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Pond progress={ml / goalToday} size={96}><Capy def={pip} size={60} vitality={vitality.value} gear={state.equippedGear} /></Pond>
+            <Pond progress={ml / goalToday} size={96}><PipFigure def={pip} size={60} vitality={vitality.value} gear={state.equippedGear} /></Pond>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 20, fontWeight: '800', color: colors.ink }}>Fill one pond together</Text>
               <Text style={{ fontSize: 15, fontWeight: '600', color: colors.sub }}>Friends see your goal progress only, never what you drink.</Text>
@@ -91,7 +91,7 @@ export function Circles() {
           <Button label="Invite" kind="soft" onPress={() => invite(state.circleCode)} style={{ minHeight: 44 }} />
         </View>
         <View style={{ backgroundColor: colors.blueSoft, borderRadius: 28, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Pond progress={members.length ? done / members.length : 0} size={96}><Capy def={pip} size={60} vitality={vitality.value} gear={state.equippedGear} /></Pond>
+          <Pond progress={members.length ? done / members.length : 0} size={96}><PipFigure def={pip} size={60} vitality={vitality.value} gear={state.equippedGear} /></Pond>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink }}>{done} of {members.length || 1} hit goal</Text>
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.sub }}>Code {state.circleCode}</Text>
