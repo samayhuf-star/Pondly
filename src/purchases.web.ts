@@ -3,6 +3,12 @@ import type { PlanState } from './entitlement';
 import type { ProductId } from './products';
 export type { PlanState };
 export { PRODUCT_IDS } from './products';
+export {
+  getPaywallPlansSync,
+  hasLiveProducts,
+  hydrateProductCatalog,
+  subscribeCatalog,
+} from './productCatalog';
 
 export function initPurchases(): void {}
 export function onProChange(cb: (pro: boolean) => void): () => void { cb(false); return () => {}; }
@@ -14,4 +20,7 @@ export async function purchasePlan(_sku: ProductId): Promise<'purchased' | 'canc
 export async function restore(): Promise<boolean> { return false; }
 export async function planState(): Promise<PlanState> { return { pro: false, payingRecurring: false, lifetime: false }; }
 export async function buyLifetime(): Promise<'purchased' | 'cancelled' | 'unavailable'> { return 'unavailable'; }
-export async function prefetchProducts(): Promise<void> {}
+export async function prefetchProducts(): Promise<void> {
+  const { hydrateProductCatalog } = await import('./productCatalog');
+  await hydrateProductCatalog();
+}

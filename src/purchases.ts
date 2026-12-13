@@ -14,12 +14,24 @@ import {
 } from 'expo-iap';
 import { hasProEntitlement, planStateFromPurchases, type PlanState } from './entitlement';
 import { ALL_PRO_SKUS, PRODUCT_IDS, SUBSCRIPTION_SKUS, type ProductId } from './products';
+import {
+  applyFetchedProducts,
+  hasLiveProducts,
+  hydrateProductCatalog,
+} from './productCatalog';
 import { track } from './analytics';
 
 export type { PlanState };
 export { PRODUCT_IDS };
+export {
+  getPaywallPlansSync,
+  hasLiveProducts,
+  hydrateProductCatalog,
+  subscribeCatalog,
+} from './productCatalog';
 
 let started = false;
+let connectionReady: Promise<boolean> | null = null;
 let proCache = false;
 const listeners = new Set<(pro: boolean) => void>();
 
@@ -60,7 +72,22 @@ async function grantAndFinish(purchase: Purchase): Promise<boolean> {
   return true;
 }
 
-/** Connects to StoreKit / Play Billing. Safe to call once at launch. */
+async function fetchAndCacheProducts(): Promise<void> {
+  try {
+    const { fetchProducts } = await import('expo-iap');
+    const subs = await fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
+    const lifetime = await fetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
+    const rows = [...(subs ?? []), ...(lifetime ?? [])];
+    if (rows.length) applyFetchedProducts(rows);
+  } catch {
+    // Products may be unavailable until App Store Connect is wired.
+  }
+}
+
+/**
+ * Connects to StoreKit / Play Billing and prefetches the product catalog.
+ * Safe to call once at launch — never blocks the UI thread / first paint.
+ */
 export function initPurchases(): void {
   if (started || Platform.OS === 'web') return;
   started = true;
@@ -74,13 +101,18 @@ export function initPurchases(): void {
       if (__DEV__) console.warn('Pondly IAP error', error.code, error.message);
     }
   });
-  void (async () => {
+  connectionReady = (async () => {
     try {
+      // Restore last known localized prices before talking to the store.
+      await hydrateProductCatalog();
       await initConnection();
+      await fetchAndCacheProducts();
       await refreshEntitlement();
+      return true;
     } catch (e) {
       if (__DEV__) console.warn('Pondly: store connection failed', e);
       started = false;
+      return false;
     }
   })();
 }
@@ -126,7 +158,19 @@ export async function showPaywall(): Promise<'purchased' | 'cancelled' | 'unavai
 
 /** Buys a specific Pondly Pro SKU via StoreKit. */
 export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cancelled' | 'unavailable'> {
+  if (!started && Platform.OS !== 'web') {
+    // Cold path: kick connection and wait once before giving up.
+    initPurchases();
+  }
+  if (connectionReady) {
+    const ok = await connectionReady;
+    if (!ok && !started) return 'unavailable';
+  }
   if (!started) return 'unavailable';
+  // Retry catalog fetch on Continue when store prices never landed.
+  if (!hasLiveProducts()) {
+    await prefetchProducts();
+  }
   void track('purchase_started', { product_id: sku });
   return new Promise((resolve) => {
     let settled = false;
@@ -189,14 +233,19 @@ export async function buyLifetime(): Promise<'purchased' | 'cancelled' | 'unavai
   return purchasePlan(PRODUCT_IDS.lifetime);
 }
 
-/** Prefetch product metadata (best-effort). */
+/**
+ * Prefetch product metadata into the module + AsyncStorage cache (best-effort).
+ * Call after first render; never required for paywall first paint.
+ * Safe to call again from Continue when the first fetch missed.
+ */
 export async function prefetchProducts(): Promise<void> {
-  if (!started) return;
-  try {
-    const { fetchProducts } = await import('expo-iap');
-    await fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
-    await fetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
-  } catch {
-    // Products may be unavailable until App Store Connect is wired.
+  if (Platform.OS === 'web') return;
+  await hydrateProductCatalog();
+  if (!started) initPurchases();
+  if (connectionReady) {
+    await connectionReady;
+    if (hasLiveProducts()) return;
   }
+  if (!started) return;
+  await fetchAndCacheProducts();
 }

@@ -12,7 +12,7 @@ import { Pips } from './src/screens/Pips';
 import { Settings } from './src/screens/Settings';
 import { Paywall, type PaywallPlacement } from './src/screens/Paywall';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
-import { initPurchases, isPro, onProChange, prefetchProducts } from './src/purchases';
+import { hydrateProductCatalog, initPurchases, isPro, onProChange, prefetchProducts } from './src/purchases';
 import { initPush } from './src/push';
 import { initAnalytics } from './src/analytics';
 import {
@@ -68,6 +68,9 @@ function Root() {
   };
 
   useEffect(() => {
+    // Product catalog hydrate + StoreKit prefetch are fire-and-forget so the
+    // paywall can paint from cache/fallback on the first frame.
+    void hydrateProductCatalog();
     try { initAnalytics(); } catch { /* optional */ }
     try { initPurchases(); } catch { /* purchases optional in this build */ }
     try { initPush(); } catch { /* push optional in this build */ }

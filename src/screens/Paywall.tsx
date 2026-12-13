@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
@@ -7,8 +7,14 @@ import { PondHero } from '../ui/PondHero';
 import { Button } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
 import { cardShadow, space, type, useTheme } from '../ui/theme';
-import { purchasePlan, restore } from '../purchases';
-import { PAYWALL_PLANS, skuForPlan, type PaywallPlanId } from '../products';
+import {
+  getPaywallPlansSync,
+  prefetchProducts,
+  purchasePlan,
+  restore,
+  subscribeCatalog,
+} from '../purchases';
+import { skuForPlan, type PaywallPlanId } from '../products';
 import { track } from '../analytics';
 import { PRIVACY_URL, TERMS_URL } from '../config';
 
@@ -26,6 +32,11 @@ export type PaywallPlacement =
   | 'streak_milestone'
   | 'other';
 
+/**
+ * Full-page paywall — plans and prices paint on the first frame from the
+ * sync product cache (or hard-coded USD fallback). Live StoreKit prices
+ * swap in place; no full-screen spinner. Spinner only on the Buy CTA.
+ */
 export function Paywall({
   onClose,
   onPro,
@@ -39,16 +50,31 @@ export function Paywall({
   const { width } = useWindowDimensions();
   const [plan, setPlan] = useState<PaywallPlanId>('annual');
   const [busy, setBusy] = useState(false);
-  const selected = PAYWALL_PLANS.find((p) => p.id === plan) ?? PAYWALL_PLANS[2];
+  // Synchronous first paint — cache or USD fallback, never an empty/loading gate.
+  const [plans, setPlans] = useState(() => getPaywallPlansSync());
+  const mountAt = useRef(0);
+  const selected = plans.find((p) => p.id === plan) ?? plans[2];
 
   useEffect(() => {
-    void track('paywall_shown', { placement });
+    if (mountAt.current === 0) mountAt.current = Date.now();
+    const unsub = subscribeCatalog(() => {
+      setPlans(getPaywallPlansSync());
+    });
+    // Soft refresh in the background; never blocks first paint.
+    void prefetchProducts().then(() => setPlans(getPaywallPlansSync()));
+    // Prices are visible on frame 0 (sync cache/fallback).
+    const loadMs = Math.max(0, Date.now() - mountAt.current);
+    void track('paywall_shown', { placement, load_ms: loadMs });
+    return unsub;
   }, [placement]);
 
   const checkout = async () => {
     if (busy) return;
     setBusy(true);
     try {
+      // Retry catalog fetch on Continue if store prices never arrived.
+      await prefetchProducts();
+      setPlans(getPaywallPlansSync());
       const r = await purchasePlan(skuForPlan(plan));
       if (r === 'purchased') {
         onPro();
@@ -90,8 +116,9 @@ export function Paywall({
           </Pressable>
         </View>
 
+        {/* Local SVG + bundled Pip PNG only — no remote hero / Lottie / video. */}
         <PondHero progress={0.55} width={width - space.screen * 2} height={180}>
-          <Pip size={150} mood="thrilled" live />
+          <Pip size={150} mood="thrilled" live={false} />
         </PondHero>
 
         <View style={{ alignItems: 'center', gap: 4 }}>
@@ -114,7 +141,7 @@ export function Paywall({
         </View>
 
         <View style={{ gap: space.sm, marginTop: space.xs }}>
-          {PAYWALL_PLANS.map((p) => {
+          {plans.map((p) => {
             const isSelected = plan === p.id;
             return (
               <Pressable
@@ -145,7 +172,7 @@ export function Paywall({
       </ScrollView>
 
       <View style={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.sm, gap: 10 }}>
-        <Button label={cta} block onPress={checkout} disabled={busy} />
+        <Button label={cta} block onPress={checkout} disabled={busy} loading={busy} />
         <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
           {selected.trial
             ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`

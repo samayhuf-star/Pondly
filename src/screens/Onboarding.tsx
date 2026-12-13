@@ -293,16 +293,15 @@ export function Onboarding() {
           disabled={saving}
           onPress={() => {
             if (step === 8) {
-              // Request notification permission on the reminders step, then paywall.
-              void (async () => {
-                patchProfile();
-                if (reminders) {
-                  const on = await enableReminders(wakeHour, sleepHour, goal, state.log);
+              // Show the paywall immediately — never await push permission / scheduling.
+              patchProfile();
+              setStep(PAYWALL_STEP);
+              if (reminders) {
+                void enableReminders(wakeHour, sleepHour, goal, state.log).then((on) => {
                   setReminders(on);
                   if (!on) Alert.alert('Reminders are off', 'You can turn them on any time in Settings.');
-                }
-                setStep(PAYWALL_STEP);
-              })();
+                });
+              }
               return;
             }
             goNext();
