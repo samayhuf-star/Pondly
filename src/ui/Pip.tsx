@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
-import { Image, type ImageSource } from 'expo-image';
+import { AccessibilityInfo, Image, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -14,7 +13,7 @@ import Animated, {
 
 export type PipMood = 'happy' | 'sleepy' | 'thirsty' | 'thrilled';
 
-const SKIN_ART: Record<string, ImageSource> = {
+const SKIN_ART: Record<string, ImageSourcePropType> = {
   pip: require('../../assets/pips/pip.png'),
   minty: require('../../assets/pips/minty.png'),
   goldie: require('../../assets/pips/goldie.png'),
@@ -23,7 +22,7 @@ const SKIN_ART: Record<string, ImageSource> = {
   cloud: require('../../assets/pips/cloud.png'),
 };
 
-const MOOD_ART: Record<PipMood, ImageSource> = {
+const MOOD_ART: Record<PipMood, ImageSourcePropType> = {
   happy: require('../../assets/pips/happy.png'),
   sleepy: require('../../assets/pips/thirsty.png'),
   thirsty: require('../../assets/pips/thirsty.png'),
@@ -112,8 +111,7 @@ export function Pip({
         <Image
           source={source}
           style={{ width: size, height: size, opacity: muted ? 0.45 : 1 }}
-          contentFit="contain"
-          transition={200}
+          resizeMode="contain"
         />
       </Animated.View>
     </View>
