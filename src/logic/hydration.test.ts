@@ -75,9 +75,9 @@ describe('currentStreak', () => {
 
 describe('pips and totals', () => {
   it('unlocks by streak and litres', () => {
-    expect(unlockedSkins(0, 0)).toEqual(['bruno']);
-    expect(unlockedSkins(7, 0)).toEqual(['bruno', 'honey', 'blossom']);
-    expect(unlockedSkins(0, 10000)).toContain('cocoa');
+    expect(unlockedSkins(0, 0)).toEqual(['pip']);
+    expect(unlockedSkins(7, 0)).toEqual(['pip', 'minty', 'lilac']);
+    expect(unlockedSkins(0, 10000)).toContain('goldie');
   });
   it('sums entries', () => {
     expect(totalMl([{ t: 1, ml: 250 }, { t: 2, ml: 500 }])).toBe(750);
