@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
-import { Pip, pipMoodFor } from '../ui/Pip';
+import { Pip, DAY_MOOD_LINE, pipDayMood } from '../ui/Pip';
 import { PondHero } from '../ui/PondHero';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -12,19 +12,12 @@ import { Icon } from '../ui/Icon';
 import { Celebration } from '../ui/Celebration';
 import { cardShadow, fonts, space, type, useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
-import { moodFor } from '../logic/vitality';
 import { shouldCelebrateGoal } from '../logic/celebration';
 import { maybeShowGoalInterstitial } from '../ads';
 import { gearById } from '../logic/gear';
 import { useStore } from '../store';
 
 const AMOUNTS = [150, 250, 350, 500];
-const MOOD_LINE = {
-  happy: 'Pip is happy and swimming',
-  sleepy: 'Pip is sleepy. Rest well',
-  thirsty: 'Pip is thirsty. Time for a sip',
-  thrilled: 'Pond is full. Pip is thrilled',
-} as const;
 
 function greeting(d: Date): string {
   const h = d.getHours();
@@ -107,17 +100,7 @@ export function Home() {
   const percent = Math.min(100, Math.round(progress * 100));
   const done = ml >= goalToday && goalToday > 0;
   const skin = SKINS.find((s) => s.id === state.activePip) ?? SKINS[0];
-  const mood = pipMoodFor(
-    moodFor({
-      ml,
-      goalMl: goalToday,
-      now,
-      wakeHour: state.profile.wakeHour,
-      sleepHour: state.profile.sleepHour,
-      lastSipT: entries.length ? entries[entries.length - 1].t : undefined,
-    }),
-    done,
-  );
+  const mood = pipDayMood(ml, goalToday, entries.length);
   const recent = [...entries].reverse().slice(0, 4);
   const left = Math.max(0, goalToday - ml);
   const heroWidth = width - space.screen * 2;
@@ -156,19 +139,50 @@ export function Home() {
         </View>
 
         <PondHero progress={progress} width={heroWidth} height={heroHeight} badge={`${percent}%`}>
-          <Pip skinId={skin.id} size={Math.round(heroHeight * 0.72)} mood={mood} live sipKey={entries.length} />
+          <Pip skinId={skin.id} size={Math.round(heroHeight * 0.72)} mood={mood} step={entries.length + Math.min(4, Math.floor(progress * 5))} live sipKey={entries.length} />
         </PondHero>
 
-        <View accessible accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters, ${percent} percent. ${MOOD_LINE[mood]}.`} style={{ alignItems: 'center', gap: 2 }}>
+        <View accessible accessibilityLabel={`${ml.toLocaleString()} of ${goalToday.toLocaleString()} milliliters, ${percent} percent. ${DAY_MOOD_LINE[mood]}.`} style={{ alignItems: 'center', gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text style={{ fontSize: 44, fontFamily: fonts.extra, color: colors.ink, fontVariant: ['tabular-nums'] }}>{ml.toLocaleString()}</Text>
             <Text style={{ ...type.title2, color: colors.sub }}>{`/ ${goalToday.toLocaleString()} ml`}</Text>
           </View>
           <Text style={{ ...type.subhead, color: colors.sub }}>
-            {done ? MOOD_LINE.thrilled : `${MOOD_LINE[mood]} · ${left.toLocaleString()} ml to go`}
+            {done ? DAY_MOOD_LINE.thrilled : `${DAY_MOOD_LINE[mood]} · ${left.toLocaleString()} ml to go`}
           </Text>
           {goalToday !== baseGoal && <Text style={{ ...type.caption, color: colors.sub }}>{`Adjusted from ${baseGoal.toLocaleString()} ml for today`}</Text>}
         </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo last drink"
+          accessibilityState={{ disabled: entries.length === 0 }}
+          disabled={entries.length === 0}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            undoLast();
+          }}
+          style={({ pressed }) => [
+            {
+              height: 56,
+              borderRadius: 20,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              backgroundColor: entries.length === 0 ? colors.card : colors.blueSoft,
+              borderWidth: 1.5,
+              borderColor: entries.length === 0 ? colors.line : colors.blue,
+              opacity: entries.length === 0 ? 0.55 : pressed ? 0.8 : 1,
+            },
+            entries.length === 0 ? null : cardShadow(colors),
+          ]}
+        >
+          <Icon name="undo" size={22} color={entries.length === 0 ? colors.sub : colors.blue} />
+          <Text style={{ fontFamily: fonts.bold, fontSize: 18, color: entries.length === 0 ? colors.sub : colors.blue }}>
+            {entries.length === 0 ? 'Undo' : 'Undo last drink'}
+          </Text>
+        </Pressable>
 
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {AMOUNTS.map((amount) => (
