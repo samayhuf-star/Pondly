@@ -1,3 +1,5 @@
+import { effectiveMl, type DrinkId } from './drinks';
+
 export type Activity = 'low' | 'moderate' | 'high';
 
 export interface Profile {
@@ -76,7 +78,10 @@ export function dailyReminderCount(wakeHour: number, sleepHour: number): 2 | 3 {
 
 export interface Entry {
   t: number;
+  /** Poured volume in ml. */
   ml: number;
+  /** Drink type. Missing on logs from before drink types: treated as water. */
+  drink?: DrinkId;
 }
 export type Log = Record<string, Entry[]>;
 
@@ -87,7 +92,7 @@ export function dayKey(d: Date): string {
 }
 
 export function totalMl(entries: Entry[] | undefined): number {
-  return (entries ?? []).reduce((a, e) => a + e.ml, 0);
+  return (entries ?? []).reduce((a, e) => a + effectiveMl(e.ml, e.drink), 0);
 }
 
 /** Streak = consecutive days (ending today, or yesterday if today not yet met) that reached the goal. */

@@ -7,6 +7,7 @@ import { StoreProvider, useStore } from './src/store';
 import { Onboarding } from './src/screens/Onboarding';
 import { Home } from './src/screens/Home';
 import { History } from './src/screens/History';
+import { Insights } from './src/screens/Insights';
 import { Forecast } from './src/screens/Forecast';
 import { Pips } from './src/screens/Pips';
 import { Settings } from './src/screens/Settings';
@@ -52,6 +53,7 @@ function Root() {
   const { ready, state, goalToday, streak } = useStore();
   const [tab, setTab] = useState<Tab>(initialTabFromShot);
   const [forecastOpen, setForecastOpen] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(() => screenshotShot() === 'insights');
   const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>(() => (
     screenshotShot() === 'paywall' ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
   ));
@@ -89,6 +91,7 @@ function Root() {
     setAdsOnboarding(!state.onboarded);
     if (!state.onboarded) {
       setForecastOpen(false);
+      setInsightsOpen(false);
       setPaywall({ open: false, placement: 'other' });
       setTab('today');
       patterned.current = false;
@@ -130,7 +133,7 @@ function Root() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={{ flex: 1 }}>
         {tab === 'today' && <Home />}
-        {tab === 'history' && <History pro={pro} />}
+        {tab === 'history' && <History pro={pro} onOpenInsights={() => setInsightsOpen(true)} />}
         {tab === 'pips' && <Pips pro={pro} onLockedPress={() => openPaywall('locked_pip')} />}
         {tab === 'settings' && (
           <Settings
@@ -172,6 +175,9 @@ function Root() {
           onOpenPaywall={() => { setForecastOpen(false); openPaywall('forecast'); }}
           onForecastUnlocked={() => setForecastUnlocked(true)}
         />
+      </Modal>
+      <Modal visible={insightsOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setInsightsOpen(false)}>
+        <Insights onClose={() => setInsightsOpen(false)} />
       </Modal>
       <Modal
         visible={paywall.open}

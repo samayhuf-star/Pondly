@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { space, type, useTheme } from '../ui/theme';
 import { AdNativeCard } from '../ui/AdNativeCard';
 import { dayKey, totalMl } from '../logic/hydration';
+import { DRINKS, drinkById } from '../logic/drinks';
 import { useStore } from '../store';
 
 type Range = 'week' | 'month';
@@ -14,9 +15,9 @@ const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const CHART_H = 168;
 
-interface Day { key: string; date: Date; ml: number; goal: number; isToday: boolean }
+interface Day { key: string; date: Date; ml: number; goal: number; isToday: boolean; drinks: string[] }
 
-export function History({ pro = false }: { pro?: boolean }) {
+export function History({ pro = false, onOpenInsights }: { pro?: boolean; onOpenInsights?: () => void }) {
   const { colors } = useTheme();
   const { state, goalToday, baseGoal, streak } = useStore();
   const [range, setRange] = useState<Range>('week');
@@ -30,7 +31,7 @@ export function History({ pro = false }: { pro?: boolean }) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
       const key = dayKey(d);
-      out.push({ key, date: d, ml: totalMl(state.log[key]), goal: Math.max(1, state.goals[key] ?? (i === 0 ? goalToday : baseGoal)), isToday: i === 0 });
+      out.push({ key, date: d, ml: totalMl(state.log[key]), goal: Math.max(1, state.goals[key] ?? (i === 0 ? goalToday : baseGoal)), isToday: i === 0, drinks: DRINKS.filter((x) => (state.log[key] ?? []).some((e) => drinkById(e.drink).id === x.id)).map((x) => x.emoji) });
     }
     return out;
   }, [count, state.log, state.goals, goalToday, baseGoal]);
@@ -107,6 +108,19 @@ export function History({ pro = false }: { pro?: boolean }) {
           ))}
         </View>
 
+        {onOpenInsights && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Open weekly insights" onPress={onOpenInsights}>
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Icon name="sparkle" size={22} color={colors.blue} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...type.headline, color: colors.ink }}>Weekly insights</Text>
+                <Text style={{ ...type.subhead, color: colors.sub }}>Your week at a glance, plus a tip</Text>
+              </View>
+              <Icon name="chevron" size={18} color={colors.sub} />
+            </Card>
+          </Pressable>
+        )}
+
         {!pro ? <AdNativeCard pro={pro} /> : null}
 
         <Card style={{ paddingVertical: 4 }}>
@@ -120,7 +134,7 @@ export function History({ pro = false }: { pro?: boolean }) {
                 </View>
                 <View style={{ flex: 1, gap: 6 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ ...type.callout, fontWeight: '600', color: colors.ink }}>{d.isToday ? 'Today' : DAY_NAMES[d.date.getDay()]}</Text>
+                    <Text style={{ ...type.callout, fontWeight: '600', color: colors.ink }}>{`${d.isToday ? 'Today' : DAY_NAMES[d.date.getDay()]}${d.drinks.length ? '  ' + d.drinks.join(' ') : ''}`}</Text>
                     <Text style={{ ...type.subhead, color: colors.sub, fontVariant: ['tabular-nums'] }}>{`${d.ml.toLocaleString()} / ${d.goal.toLocaleString()} ml`}</Text>
                   </View>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.blueSoft, overflow: 'hidden' }}>
