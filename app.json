@@ -140,7 +140,7 @@
     },
     "android": {
       "package": "com.samay.pondly",
-      "versionCode": 4
+      "versionCode": 5
     }
   }
 }

@@ -17,6 +17,7 @@ import {
 import { skuForPlan, type PaywallPlanId } from '../products';
 import { track } from '../analytics';
 import { PRIVACY_URL, TERMS_URL } from '../config';
+import { ANDROID_FREE_WITH_ADS, storeName } from '../androidFree';
 
 const BENEFITS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'sun', title: 'Goal follows the weather', body: 'Hot days raise today’s goal automatically.' },
@@ -30,6 +31,7 @@ export type PaywallPlacement =
   | 'forecast'
   | 'locked_pip'
   | 'streak_milestone'
+  | 'remove_ads'
   | 'other';
 
 /**
@@ -80,7 +82,7 @@ export function Paywall({
         onPro();
         onClose();
       } else if (r === 'unavailable') {
-        Alert.alert('Pondly Pro', 'Pro is not available in this build yet. Check App Store Connect products.');
+        Alert.alert('Pondly Pro', ANDROID_FREE_WITH_ADS ? 'Pondly Pro is not available right now. Please try again in a moment.' : 'Pro is not available in this build yet. Check App Store Connect products.');
       }
     } catch {
       Alert.alert('Pondly Pro', 'Something went wrong starting the purchase. Please try again.');
@@ -97,13 +99,14 @@ export function Paywall({
         Alert.alert('Restored', 'Pondly Pro is active.');
         onClose();
       } else {
-        Alert.alert('Nothing to restore', 'No active Pondly Pro purchase was found for this Apple ID.');
+        Alert.alert('Nothing to restore', `No active Pondly Pro purchase was found for this ${storeName()}.`);
       }
     } catch {
       Alert.alert('Restore failed', 'Please try again in a moment.');
     }
   };
 
+  const manageText = ANDROID_FREE_WITH_ADS ? 'Google Play › Payments & subscriptions' : 'Apple ID settings';
   const cta = selected.trial ? 'Start 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
 
   return (
@@ -123,7 +126,7 @@ export function Paywall({
 
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Text accessibilityRole="header" style={{ ...type.title, color: colors.ink, textAlign: 'center' }}>Pondly Pro</Text>
-          <Text style={{ ...type.callout, color: colors.sub, textAlign: 'center' }}>A daily goal that adapts to your day.</Text>
+          <Text style={{ ...type.callout, color: colors.sub, textAlign: 'center' }}>{ANDROID_FREE_WITH_ADS ? 'Remove all ads and unlock a goal that adapts to your day.' : 'A daily goal that adapts to your day.'}</Text>
         </View>
 
         <View style={{ gap: 14 }}>
@@ -175,10 +178,10 @@ export function Paywall({
         <Button label={cta} block onPress={checkout} disabled={busy} loading={busy} />
         <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
           {selected.trial
-            ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
+            ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in ${manageText}.`
             : selected.id === 'lifetime'
-              ? 'One-time purchase. Pondly Pro stays unlocked on this Apple ID.'
-              : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
+              ? `One-time purchase. Pondly Pro stays unlocked on this ${storeName()}.`
+              : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in ${manageText}.`}
         </Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="button" onPress={doRestore} style={{ ...type.caption, fontWeight: '600', color: colors.blue }}>Restore</Text>

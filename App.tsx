@@ -29,7 +29,7 @@ import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { screenshotShot } from './src/screenshotMode';
-import { ANDROID_FREE_WITH_ADS, hasAllFeatures as computeHasAllFeatures } from './src/androidFree';
+import { hasAllFeatures as computeHasAllFeatures, showRemoveAds } from './src/androidFree';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -56,7 +56,7 @@ function Root() {
   const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>(() => (
     screenshotShot() === 'paywall' ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
   ));
-  // pro = real store entitlement (iOS). It drives ad gating, so it stays false on Android.
+  // pro = real store entitlement (App Store / Google Play). It drives ad gating: any Pro plan removes all ads.
   const [pro, setPro] = useState(false);
   // hasAllFeatures = feature gating. Always true on Android (free with ads); same as pro on iOS.
   const hasAllFeatures = computeHasAllFeatures(pro);
@@ -66,7 +66,7 @@ function Root() {
   const streakChecked = useRef(false);
 
   const openPaywall = (placement: PaywallPlacement) => {
-    if (hasAllFeatures) return;
+    if (pro) return;
     markPaywallPrompt();
     setPaywall({ open: true, placement });
   };
@@ -74,16 +74,13 @@ function Root() {
   useEffect(() => {
     // Product catalog hydrate + StoreKit prefetch are fire-and-forget so the
     // paywall can paint from cache/fallback on the first frame.
-    if (!ANDROID_FREE_WITH_ADS) void hydrateProductCatalog();
+    void hydrateProductCatalog();
     try { initAnalytics(); } catch { /* optional */ }
-    // Android is free with ads: no purchases / IAP initialisation at all.
-    if (!ANDROID_FREE_WITH_ADS) {
-      try { initPurchases(); } catch { /* purchases optional in this build */ }
-    }
+    try { initPurchases(); } catch { /* purchases optional in this build */ }
     try { initPush(); } catch { /* push optional in this build */ }
     try { initAds(); } catch { /* ads optional until AdMob IDs / native build */ }
-    if (!ANDROID_FREE_WITH_ADS) void prefetchProducts();
-    if (!ANDROID_FREE_WITH_ADS) isPro().then(setPro).catch(() => setPro(false));
+    void prefetchProducts();
+    isPro().then(setPro).catch(() => setPro(false));
     const offPro = onProChange(setPro);
     const offUnlock = onForecastUnlockChange((until) => {
       setForecastUnlocked(until != null && until > Date.now());
@@ -110,12 +107,12 @@ function Root() {
 
   // Streak milestone paywall (once per milestone).
   useEffect(() => {
-    if (!ready || !state.onboarded || hasAllFeatures || streakChecked.current) return;
+    if (!ready || !state.onboarded || pro || streakChecked.current) return;
     streakChecked.current = true;
     void consumeStreakPaywall(streak).then((m) => {
       if (m != null) openPaywall('streak_milestone');
     });
-  }, [ready, state.onboarded, hasAllFeatures, streak]);
+  }, [ready, state.onboarded, pro, streak]);
 
   useEffect(() => {
     if (!ready || !state.remindersOn || patterned.current) return;
@@ -141,13 +138,27 @@ function Root() {
         {tab === 'pips' && <Pips pro={hasAllFeatures} onLockedPress={() => openPaywall('locked_pip')} />}
         {tab === 'settings' && (
           <Settings
-            pro={hasAllFeatures}
+            pro={pro}
+            featuresUnlocked={hasAllFeatures}
             onPro={() => { markPaywallPrompt(); setPro(true); }}
             onOpenForecast={() => setForecastOpen(true)}
             onOpenPaywall={() => openPaywall('settings')}
           />
         )}
       </View>
+      {(tab === 'today' || tab === 'history') && showRemoveAds(pro) ? (
+        <View style={{ alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 4 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove ads with Pondly Pro"
+            onPress={() => openPaywall('remove_ads')}
+            hitSlop={8}
+            style={{ paddingHorizontal: 12, height: 28, borderRadius: 14, backgroundColor: colors.blueSoft, justifyContent: 'center' }}
+          >
+            <Text style={{ fontFamily: 'Nunito_700Bold', fontSize: 12, color: colors.blue }}>Remove ads</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {(tab === 'today' || tab === 'history') && !pro ? <AdBanner pro={pro} /> : null}
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.card, borderTopWidth: 0.5, borderTopColor: colors.line, shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8 }}>
         <View style={{ flexDirection: 'row', paddingTop: 6 }} accessibilityRole="tablist">

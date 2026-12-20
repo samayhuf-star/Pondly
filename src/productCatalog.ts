@@ -5,6 +5,7 @@
  * the first frame. Live StoreKit/Play prices swap in when the fetch completes.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import {
   ALL_PRO_SKUS,
   PAYWALL_PLANS,
@@ -74,10 +75,13 @@ function formatPrice(id: PaywallPlanId, localizedPrice: string): string {
   return `${localizedPrice}${periodSuffix(id)}`;
 }
 
+/** Android: the 7-day trial only exists when the Play offer really has one, so never promise it from the fallback. */
+const ANDROID = Platform.OS === 'android';
+
 function fallbackDetail(id: PaywallPlanId, trial: boolean): string {
   const base = PAYWALL_PLANS.find((p) => p.id === id);
   if (!base) return '';
-  if (id === 'annual' && trial) return base.detail;
+  if (id === 'annual' && !trial) return 'Best value · just $2.50 / mo';
   return base.detail;
 }
 
@@ -89,7 +93,7 @@ export function getPaywallPlansSync(): PaywallPlanView[] {
   return PAYWALL_PLANS.map((plan) => {
     const cached = moduleCache[plan.sku];
     if (cached?.localizedPrice) {
-      const trial = plan.id === 'annual' ? (cached.hasIntroOffer || !!plan.trial) : !!plan.trial;
+      const trial = plan.id === 'annual' ? (cached.hasIntroOffer || (!!plan.trial && !ANDROID)) : !!plan.trial;
       return {
         id: plan.id,
         sku: plan.sku,
@@ -106,9 +110,9 @@ export function getPaywallPlansSync(): PaywallPlanView[] {
       sku: plan.sku,
       name: plan.name,
       price: plan.price,
-      detail: plan.detail,
+      detail: ANDROID && plan.trial ? fallbackDetail(plan.id, false) : plan.detail,
       badge: plan.badge,
-      trial: plan.trial,
+      trial: ANDROID ? false : plan.trial,
       fromStore: false,
     };
   });

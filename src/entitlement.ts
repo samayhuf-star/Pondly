@@ -7,12 +7,15 @@ export interface EntitlementPurchase {
   purchaseState?: string | null;
   /** iOS subscription expiry in ms since epoch. Lifetime / missing = no expiry. */
   expirationDateIOS?: number | null;
+  /** Android: subscription suspended because the renewal payment failed. */
+  isSuspendedAndroid?: boolean | null;
 }
 
 export type PlanState = { pro: boolean; payingRecurring: boolean; lifetime: boolean; productId?: ProductId };
 
 function isActive(p: EntitlementPurchase, nowMs: number): boolean {
   if (p.purchaseState && p.purchaseState !== 'purchased' && p.purchaseState !== 'unknown') return false;
+  if (p.isSuspendedAndroid) return false;
   if (!ALL_PRO_SKUS.includes(p.productId as ProductId)) return false;
   if (p.productId === PRODUCT_IDS.lifetime) return true;
   if (p.expirationDateIOS == null) return true;

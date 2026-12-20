@@ -11,7 +11,7 @@ import { buyLifetime, openCustomerCenter, planState, restore } from '../purchase
 import type { PlanState } from '../entitlement';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 import { Paywall } from './Paywall';
-import { ANDROID_FREE_WITH_ADS } from '../androidFree';
+import { ANDROID_FREE_WITH_ADS, storeName } from '../androidFree';
 
 interface Row {
   icon: IconName;
@@ -25,11 +25,14 @@ interface Row {
 
 export function Settings({
   pro,
+  featuresUnlocked,
   onPro,
   onOpenForecast,
   onOpenPaywall,
 }: {
   pro: boolean;
+  /** Android free-with-ads: every feature is available even when ads are still on (pro = false). */
+  featuresUnlocked?: boolean;
   onPro: () => void;
   onOpenForecast: () => void;
   onOpenPaywall?: () => void;
@@ -40,13 +43,14 @@ export function Settings({
   const [plan, setPlan] = useState<PlanState>({ pro, payingRecurring: false, lifetime: false });
   const [paywallOpen, setPaywallOpen] = useState(false);
   const openPaywall = () => { if (onOpenPaywall) onOpenPaywall(); else setPaywallOpen(true); };
-  useEffect(() => { if (!ANDROID_FREE_WITH_ADS) void planState().then(setPlan); }, [pro]);
+  useEffect(() => { void planState().then(setPlan); }, [pro]);
+  const featuresOn = featuresUnlocked ?? pro;
 
   const toggle = async (on: boolean) => {
     if (on) {
       const ok = await enableReminders(p.wakeHour, p.sleepHour, goalToday, state.log);
       if (!ok) {
-        Alert.alert('Notifications are blocked', 'Turn them on for Pondly in iOS Settings.', [
+        Alert.alert('Notifications are blocked', ANDROID_FREE_WITH_ADS ? 'Turn them on for Pondly in Android Settings.' : 'Turn them on for Pondly in iOS Settings.', [
           { text: 'Open Settings', onPress: () => Linking.openSettings() },
           { text: 'OK' },
         ]);
@@ -66,7 +70,7 @@ export function Settings({
         onPro();
         Alert.alert('Restored', 'Pondly Pro is active.');
       } else {
-        Alert.alert('Nothing to restore', 'No active Pondly Pro purchase was found for this Apple ID.');
+        Alert.alert('Nothing to restore', `No active Pondly Pro purchase was found for this ${storeName()}.`);
       }
     } catch {
       Alert.alert('Restore failed', 'Please try again in a moment.');
@@ -114,7 +118,7 @@ export function Settings({
         <Switch accessibilityLabel="Reminders" value={state.remindersOn} onValueChange={toggle} trackColor={{ false: colors.line, true: colors.blue }} thumbColor={colors.onPrimary} />
       ),
     },
-    { icon: 'sun', tint: colors.gold, label: 'Thirst Forecast', value: pro ? 'On' : 'Pro', onPress: onOpenForecast },
+    { icon: 'sun', tint: colors.gold, label: 'Thirst Forecast', value: featuresOn ? 'On' : 'Pro', onPress: onOpenForecast },
   ];
   const purchases: Row[] = [
     ...(pro && !plan.lifetime ? [{ icon: 'crown' as IconName, tint: colors.gold, label: 'Change plan', onPress: openPaywall }] : []),
@@ -134,10 +138,9 @@ export function Settings({
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>Settings</Text>
 
-        {!ANDROID_FREE_WITH_ADS && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro free for 7 days'}
+          accessibilityLabel={pro ? 'Pondly Pro is active' : ANDROID_FREE_WITH_ADS ? 'Remove ads with Pondly Pro' : 'Try Pondly Pro free for 7 days'}
           disabled={pro}
           onPress={openPaywall}
           style={[{ borderRadius: 24, backgroundColor: colors.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }, cardShadow(colors)]}
@@ -150,15 +153,14 @@ export function Settings({
               <Icon name="crown" size={18} color={colors.gold} />
               <Text style={{ ...type.headline, color: colors.ink }}>Pondly Pro</Text>
             </View>
-            <Text style={{ ...type.subhead, color: colors.sub }}>{pro ? 'Active. Thank you for supporting Pip!' : 'Goals that follow weather and workouts.'}</Text>
-            {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Try 7 days free</Text>}
+            <Text style={{ ...type.subhead, color: colors.sub }}>{pro ? 'Active. Thank you for supporting Pip!' : ANDROID_FREE_WITH_ADS ? 'Remove all ads. Weekly, monthly, annual or lifetime.' : 'Goals that follow weather and workouts.'}</Text>
+            {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>{ANDROID_FREE_WITH_ADS ? 'Remove ads' : 'Try 7 days free'}</Text>}
           </View>
           {!pro && <Icon name="chevron" size={18} color={colors.sub} />}
         </Pressable>
-        )}
 
         <Group title="Hydration" rows={hydration} />
-        {!ANDROID_FREE_WITH_ADS && <Group title="Purchases" rows={purchases} footer="Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />}
+        <Group title="Purchases" rows={purchases} footer={ANDROID_FREE_WITH_ADS ? 'Pondly Pro removes all ads. Subscriptions renew automatically until you cancel in Google Play › Payments & subscriptions at least 24 hours before the period ends. Lifetime is a one-time purchase.' : 'Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends.'} />
         <Group title="About" rows={about} />
         <Group rows={data} />
 
