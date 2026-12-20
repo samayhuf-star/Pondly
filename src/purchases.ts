@@ -22,13 +22,24 @@ import {
 } from './productCatalog';
 import { track } from './analytics';
 import { pickOfferToken } from './androidBilling';
+import {
+  configureAndroidRevenueCat,
+  fetchAndroidCatalogRows,
+  getAndroidManageSubscriptionsUrl,
+  getAndroidPlanState,
+  isAndroidStoreBillingSupported,
+  purchaseAndroidPlan,
+  refreshAndroidEntitlement,
+  restoreAndroidPurchases,
+} from './androidRevenueCat';
 
 const PRO_CACHE_KEY = 'pondly.pro.cached.v1';
-/** Google Play subscription offer tokens by SKU (filled from fetchProducts; required to buy a sub on Android). */
+const IS_ANDROID = Platform.OS === 'android';
+/** Google Play subscription offer tokens by SKU (kept for iOS/legacy compatibility). */
 const offerTokens: Partial<Record<string, string>> = {};
 
 export type { PlanState };
-export { PRODUCT_IDS };
+export { PRODUCT_IDS, isAndroidStoreBillingSupported };
 export {
   getPaywallPlansSync,
   hasLiveProducts,
@@ -50,7 +61,7 @@ function notify(pro: boolean) {
 
 /**
  * Last known Pro answer, read at launch so a paying Android user never sees an ad (App-Open / banner)
- * in the window before the Play Billing connection answers. The live store answer always overrides it.
+ * in the window before the store connection answers. The live store answer always overrides it.
  */
 async function hydrateProCache(): Promise<void> {
   try {
@@ -75,6 +86,16 @@ function toEntitlement(p: Purchase) {
 
 async function refreshEntitlement(): Promise<boolean> {
   if (!started) return false;
+  if (IS_ANDROID) {
+    try {
+      const pro = await refreshAndroidEntitlement();
+      entitlementChecked = true;
+      notify(pro);
+      return pro;
+    } catch {
+      return proCache;
+    }
+  }
   try {
     const purchases = await getAvailablePurchases();
     const pro = hasProEntitlement(purchases.map(toEntitlement));
@@ -107,6 +128,15 @@ async function grantAndFinish(purchase: Purchase): Promise<boolean> {
 }
 
 async function fetchAndCacheProducts(): Promise<void> {
+  if (IS_ANDROID) {
+    try {
+      const rows = await fetchAndroidCatalogRows();
+      if (rows.length) applyFetchedProducts(rows);
+    } catch {
+      // Offerings may be unavailable offline.
+    }
+    return;
+  }
   try {
     const { fetchProducts } = await import('expo-iap');
     const subs = await fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
@@ -124,12 +154,42 @@ async function fetchAndCacheProducts(): Promise<void> {
 }
 
 /**
- * Connects to StoreKit / Play Billing and prefetches the product catalog.
+ * Connects to StoreKit (iOS) or RevenueCat (Android Play / Amazon) and prefetches the product catalog.
  * Safe to call once at launch — never blocks the UI thread / first paint.
  */
 export function initPurchases(): void {
   if (started || Platform.OS === 'web') return;
   started = true;
+  if (IS_ANDROID) {
+    if (!isAndroidStoreBillingSupported()) {
+      entitlementChecked = true;
+      notify(false);
+      connectionReady = Promise.resolve(false);
+      return;
+    }
+    void hydrateProCache();
+    connectionReady = (async () => {
+      try {
+        await hydrateProductCatalog();
+        const ok = await configureAndroidRevenueCat((pro) => {
+          entitlementChecked = true;
+          notify(pro);
+        });
+        if (!ok) {
+          started = false;
+          return false;
+        }
+        await fetchAndCacheProducts();
+        await refreshEntitlement();
+        return true;
+      } catch (e) {
+        if (__DEV__) console.warn('Pondly: Android RevenueCat init failed', e);
+        started = false;
+        return false;
+      }
+    })();
+    return;
+  }
   void hydrateProCache();
   purchaseUpdatedListener((purchase) => {
     void grantAndFinish(purchase).then((ok) => {
@@ -163,11 +223,11 @@ export function onProChange(cb: (pro: boolean) => void): () => void {
   return () => { listeners.delete(cb); };
 }
 
-/** Opens the store's subscription management (App Store sheet on iOS, Google Play subscriptions on Android). */
+/** Opens the store's subscription management (App Store sheet on iOS, Google Play / Amazon subscriptions on Android). */
 export async function openCustomerCenter(): Promise<void> {
-  if (Platform.OS === 'android') {
+  if (IS_ANDROID) {
     try {
-      await Linking.openURL('https://play.google.com/store/account/subscriptions?package=com.samay.pondly');
+      await Linking.openURL(getAndroidManageSubscriptionsUrl());
     } catch {
       // ignore
     }
@@ -204,7 +264,7 @@ export async function showPaywall(): Promise<'purchased' | 'cancelled' | 'unavai
   return purchasePlan(PRODUCT_IDS.annual);
 }
 
-/** Buys a specific Pondly Pro SKU via StoreKit. */
+/** Buys a specific Pondly Pro SKU via RevenueCat (Android) or StoreKit (iOS). */
 export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cancelled' | 'unavailable'> {
   if (!started && Platform.OS !== 'web') {
     // Cold path: kick connection and wait once before giving up.
@@ -215,19 +275,22 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
     if (!ok && !started) return 'unavailable';
   }
   if (!started) return 'unavailable';
+  if (IS_ANDROID) {
+    if (!isAndroidStoreBillingSupported()) return 'unavailable';
+    void track('purchase_started', { product_id: sku });
+    const res = await purchaseAndroidPlan(sku);
+    if (res === 'purchased') {
+      entitlementChecked = true;
+      notify(true);
+      void track('purchase_completed', { product_id: sku });
+    }
+    return res;
+  }
   // Retry catalog fetch on Continue when store prices never landed.
   if (!hasLiveProducts()) {
     await prefetchProducts();
   }
-  // Google Play needs an offerToken to buy a subscription base plan.
-  const isSub = sku !== PRODUCT_IDS.lifetime;
-  let google: { skus: string[]; subscriptionOffers?: { sku: string; offerToken: string }[] } = { skus: [sku] };
-  if (Platform.OS === 'android' && isSub) {
-    if (!offerTokens[sku]) await fetchAndCacheProducts();
-    const offerToken = offerTokens[sku];
-    if (!offerToken) return 'unavailable';
-    google = { skus: [sku], subscriptionOffers: [{ sku, offerToken }] };
-  }
+  const google: { skus: string[]; subscriptionOffers?: { sku: string; offerToken: string }[] } = { skus: [sku] };
   void track('purchase_started', { product_id: sku });
   return new Promise((resolve) => {
     let settled = false;
@@ -266,6 +329,18 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
 
 export async function restore(): Promise<boolean> {
   if (!started) return false;
+  if (IS_ANDROID) {
+    if (!isAndroidStoreBillingSupported()) return false;
+    try {
+      const ok = await restoreAndroidPurchases();
+      entitlementChecked = true;
+      notify(ok);
+      if (ok) void track('purchase_restored', {});
+      return ok;
+    } catch {
+      return false;
+    }
+  }
   try {
     await restorePurchases();
     const ok = await refreshEntitlement();
@@ -278,6 +353,13 @@ export async function restore(): Promise<boolean> {
 
 export async function planState(): Promise<PlanState> {
   if (!started) return { pro: false, payingRecurring: false, lifetime: false };
+  if (IS_ANDROID) {
+    try {
+      return await getAndroidPlanState();
+    } catch {
+      return { pro: proCache, payingRecurring: false, lifetime: false };
+    }
+  }
   try {
     const purchases = await getAvailablePurchases();
     return planStateFromPurchases(purchases.map(toEntitlement));
