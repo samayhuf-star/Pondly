@@ -29,6 +29,7 @@ import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { screenshotShot } from './src/screenshotMode';
+import { ANDROID_FREE_WITH_ADS, hasAllFeatures as computeHasAllFeatures } from './src/androidFree';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -55,14 +56,17 @@ function Root() {
   const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>(() => (
     screenshotShot() === 'paywall' ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
   ));
+  // pro = real store entitlement (iOS). It drives ad gating, so it stays false on Android.
   const [pro, setPro] = useState(false);
+  // hasAllFeatures = feature gating. Always true on Android (free with ads); same as pro on iOS.
+  const hasAllFeatures = computeHasAllFeatures(pro);
   const [forecastUnlocked, setForecastUnlocked] = useState(false);
   const patterned = useRef(false);
   const wasOnboarded = useRef<boolean | null>(null);
   const streakChecked = useRef(false);
 
   const openPaywall = (placement: PaywallPlacement) => {
-    if (pro) return;
+    if (hasAllFeatures) return;
     markPaywallPrompt();
     setPaywall({ open: true, placement });
   };
@@ -70,13 +74,16 @@ function Root() {
   useEffect(() => {
     // Product catalog hydrate + StoreKit prefetch are fire-and-forget so the
     // paywall can paint from cache/fallback on the first frame.
-    void hydrateProductCatalog();
+    if (!ANDROID_FREE_WITH_ADS) void hydrateProductCatalog();
     try { initAnalytics(); } catch { /* optional */ }
-    try { initPurchases(); } catch { /* purchases optional in this build */ }
+    // Android is free with ads: no purchases / IAP initialisation at all.
+    if (!ANDROID_FREE_WITH_ADS) {
+      try { initPurchases(); } catch { /* purchases optional in this build */ }
+    }
     try { initPush(); } catch { /* push optional in this build */ }
     try { initAds(); } catch { /* ads optional until AdMob IDs / native build */ }
-    void prefetchProducts();
-    isPro().then(setPro).catch(() => setPro(false));
+    if (!ANDROID_FREE_WITH_ADS) void prefetchProducts();
+    if (!ANDROID_FREE_WITH_ADS) isPro().then(setPro).catch(() => setPro(false));
     const offPro = onProChange(setPro);
     const offUnlock = onForecastUnlockChange((until) => {
       setForecastUnlocked(until != null && until > Date.now());
@@ -103,12 +110,12 @@ function Root() {
 
   // Streak milestone paywall (once per milestone).
   useEffect(() => {
-    if (!ready || !state.onboarded || pro || streakChecked.current) return;
+    if (!ready || !state.onboarded || hasAllFeatures || streakChecked.current) return;
     streakChecked.current = true;
     void consumeStreakPaywall(streak).then((m) => {
       if (m != null) openPaywall('streak_milestone');
     });
-  }, [ready, state.onboarded, pro, streak]);
+  }, [ready, state.onboarded, hasAllFeatures, streak]);
 
   useEffect(() => {
     if (!ready || !state.remindersOn || patterned.current) return;
@@ -131,10 +138,10 @@ function Root() {
       <View style={{ flex: 1 }}>
         {tab === 'today' && <Home />}
         {tab === 'history' && <History pro={pro} />}
-        {tab === 'pips' && <Pips pro={pro} onLockedPress={() => openPaywall('locked_pip')} />}
+        {tab === 'pips' && <Pips pro={hasAllFeatures} onLockedPress={() => openPaywall('locked_pip')} />}
         {tab === 'settings' && (
           <Settings
-            pro={pro}
+            pro={hasAllFeatures}
             onPro={() => { markPaywallPrompt(); setPro(true); }}
             onOpenForecast={() => setForecastOpen(true)}
             onOpenPaywall={() => openPaywall('settings')}
@@ -165,7 +172,7 @@ function Root() {
       </SafeAreaView>
       <Modal visible={forecastOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setForecastOpen(false)}>
         <Forecast
-          pro={pro}
+          pro={hasAllFeatures}
           forecastUnlocked={forecastUnlocked}
           onPro={() => { markPaywallPrompt(); setPro(true); }}
           onClose={() => setForecastOpen(false)}

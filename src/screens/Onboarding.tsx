@@ -14,6 +14,7 @@ import { enableReminders } from '../reminders';
 import { onboardingStepEvent, track } from '../analytics';
 import { screenshotShot } from '../screenshotMode';
 import { Paywall } from './Paywall';
+import { ANDROID_FREE_WITH_ADS } from '../androidFree';
 
 const ACTIVITIES: { id: Activity; label: string; hint: string }[] = [
   { id: 'low', label: 'Light', hint: 'Mostly sitting' },
@@ -30,6 +31,8 @@ const CLIMATES: { id: string; label: string; hint: string; icon: IconName }[] = 
 /** Content steps before the final paywall (0–8). Paywall is step 9 → 10 screens total. */
 const CONTENT_STEPS = 9;
 const PAYWALL_STEP = 9;
+/** Android is free with ads: no paywall step, onboarding ends after the last content step. */
+const TOTAL_STEPS = ANDROID_FREE_WITH_ADS ? CONTENT_STEPS : CONTENT_STEPS + 1;
 
 function formatHour(h: number): string {
   const hr = ((h % 24) + 24) % 24;
@@ -106,7 +109,7 @@ export function Onboarding() {
     setSaving(false);
   };
 
-  if (step === PAYWALL_STEP) {
+  if (step === PAYWALL_STEP && !ANDROID_FREE_WITH_ADS) {
     return (
       <Paywall
         placement="onboarding"
@@ -118,7 +121,7 @@ export function Onboarding() {
 
   const goNext = () => {
     patchProfile();
-    setStep((s) => Math.min(PAYWALL_STEP, s + 1));
+    setStep((s) => Math.min(ANDROID_FREE_WITH_ADS ? CONTENT_STEPS - 1 : PAYWALL_STEP, s + 1));
   };
 
   const goBack = () => setStep((s) => Math.max(0, s - 1));
@@ -282,8 +285,8 @@ export function Onboarding() {
       </View>
 
       <View style={{ paddingHorizontal: space.screen, paddingBottom: space.sm, gap: space.md }}>
-        <View accessible accessibilityLabel={`Step ${step + 1} of ${CONTENT_STEPS + 1}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-          {Array.from({ length: CONTENT_STEPS + 1 }, (_, i) => (
+        <View accessible accessibilityLabel={`Step ${step + 1} of ${TOTAL_STEPS}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
             <View key={i} style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === step ? colors.blue : colors.line }} />
           ))}
         </View>
@@ -292,6 +295,12 @@ export function Onboarding() {
           block
           disabled={saving}
           onPress={() => {
+            if (step === 8 && ANDROID_FREE_WITH_ADS) {
+              // Android: free with ads, skip the paywall and finish onboarding right away.
+              patchProfile();
+              void finish();
+              return;
+            }
             if (step === 8) {
               // Show the paywall immediately — never await push permission / scheduling.
               patchProfile();

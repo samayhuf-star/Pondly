@@ -11,6 +11,7 @@ import { buyLifetime, openCustomerCenter, planState, restore } from '../purchase
 import type { PlanState } from '../entitlement';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 import { Paywall } from './Paywall';
+import { ANDROID_FREE_WITH_ADS } from '../androidFree';
 
 interface Row {
   icon: IconName;
@@ -39,7 +40,7 @@ export function Settings({
   const [plan, setPlan] = useState<PlanState>({ pro, payingRecurring: false, lifetime: false });
   const [paywallOpen, setPaywallOpen] = useState(false);
   const openPaywall = () => { if (onOpenPaywall) onOpenPaywall(); else setPaywallOpen(true); };
-  useEffect(() => { void planState().then(setPlan); }, [pro]);
+  useEffect(() => { if (!ANDROID_FREE_WITH_ADS) void planState().then(setPlan); }, [pro]);
 
   const toggle = async (on: boolean) => {
     if (on) {
@@ -133,6 +134,7 @@ export function Settings({
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>Settings</Text>
 
+        {!ANDROID_FREE_WITH_ADS && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro free for 7 days'}
@@ -153,9 +155,10 @@ export function Settings({
           </View>
           {!pro && <Icon name="chevron" size={18} color={colors.sub} />}
         </Pressable>
+        )}
 
         <Group title="Hydration" rows={hydration} />
-        <Group title="Purchases" rows={purchases} footer="Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />
+        {!ANDROID_FREE_WITH_ADS && <Group title="Purchases" rows={purchases} footer="Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />}
         <Group title="About" rows={about} />
         <Group rows={data} />
 
