@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { Screen } from '../ui/Screen';
 import { Pip } from '../ui/Pip';
@@ -8,7 +8,8 @@ import { Button } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
 import { cardShadow, space, type, useTheme } from '../ui/theme';
 import {
-  getPaywallPlansSync,
+  getLivePaywallPlans,
+  hasLiveProducts,
   prefetchProducts,
   purchasePlan,
   restore,
@@ -32,10 +33,20 @@ export type PaywallPlacement =
   | 'streak_milestone'
   | 'other';
 
+type CatalogUiState = 'loading' | 'ready' | 'unavailable';
+
+export const PAYWALL_UNAVAILABLE_COPY = 'Plans are temporarily unavailable. Please try again.';
+export const PAYWALL_LOADING_COPY = 'Loading plans…';
+export const PAYWALL_PURCHASE_UNAVAILABLE_COPY = 'Purchases are temporarily unavailable. Please try again.';
+
+function catalogStateFromStore(loading: boolean): CatalogUiState {
+  if (hasLiveProducts()) return 'ready';
+  return loading ? 'loading' : 'unavailable';
+}
+
 /**
- * Full-page paywall — plans and prices paint on the first frame from the
- * sync product cache (or hard-coded USD fallback). Live StoreKit prices
- * swap in place; no full-screen spinner. Spinner only on the Buy CTA.
+ * Full-page paywall. Prices come from StoreKit only — never hardcoded USD.
+ * While products load, show a spinner; if the fetch misses, show Retry.
  */
 export function Paywall({
   onClose,
@@ -50,37 +61,66 @@ export function Paywall({
   const { width } = useWindowDimensions();
   const [plan, setPlan] = useState<PaywallPlanId>('annual');
   const [busy, setBusy] = useState(false);
-  // Synchronous first paint — cache or USD fallback, never an empty/loading gate.
-  const [plans, setPlans] = useState(() => getPaywallPlansSync());
+  const [plans, setPlans] = useState(() => getLivePaywallPlans());
+  const [catalogState, setCatalogState] = useState<CatalogUiState>(() => catalogStateFromStore(true));
   const mountAt = useRef(0);
-  const selected = plans.find((p) => p.id === plan) ?? plans[2];
+  const selected = plans.find((p) => p.id === plan) ?? plans[0];
+
+  const applyLivePlans = () => {
+    const live = getLivePaywallPlans();
+    setPlans(live);
+    setCatalogState(live.length > 0 ? 'ready' : 'unavailable');
+    if (live.length > 0 && !live.some((p) => p.id === plan)) {
+      setPlan(live[0].id);
+    }
+  };
+
+  const refreshCatalog = async () => {
+    try {
+      await prefetchProducts();
+    } catch {
+      // StoreKit can fail independently of the rest of the app.
+    }
+    applyLivePlans();
+  };
 
   useEffect(() => {
     if (mountAt.current === 0) mountAt.current = Date.now();
     const unsub = subscribeCatalog(() => {
-      setPlans(getPaywallPlansSync());
+      const live = getLivePaywallPlans();
+      setPlans(live);
+      if (live.length > 0) setCatalogState('ready');
     });
-    // Soft refresh in the background; never blocks first paint.
-    void prefetchProducts().then(() => setPlans(getPaywallPlansSync()));
-    // Prices are visible on frame 0 (sync cache/fallback).
+    void prefetchProducts()
+      .catch(() => undefined)
+      .then(() => {
+        const live = getLivePaywallPlans();
+        setPlans(live);
+        setCatalogState(live.length > 0 ? 'ready' : 'unavailable');
+      });
     const loadMs = Math.max(0, Date.now() - mountAt.current);
     void track('paywall_shown', { placement, load_ms: loadMs });
     return unsub;
   }, [placement]);
 
   const checkout = async () => {
-    if (busy) return;
+    if (busy || catalogState !== 'ready' || !selected) return;
     setBusy(true);
     try {
-      // Retry catalog fetch on Continue if store prices never arrived.
       await prefetchProducts();
-      setPlans(getPaywallPlansSync());
+      const live = getLivePaywallPlans();
+      setPlans(live);
+      if (live.length === 0) {
+        setCatalogState('unavailable');
+        Alert.alert('Pondly Pro', PAYWALL_PURCHASE_UNAVAILABLE_COPY);
+        return;
+      }
       const r = await purchasePlan(skuForPlan(plan));
       if (r === 'purchased') {
         onPro();
         onClose();
       } else if (r === 'unavailable') {
-        Alert.alert('Pondly Pro', 'Pro is not available in this build yet. Check App Store Connect products.');
+        Alert.alert('Pondly Pro', PAYWALL_PURCHASE_UNAVAILABLE_COPY);
       }
     } catch {
       Alert.alert('Pondly Pro', 'Something went wrong starting the purchase. Please try again.');
@@ -104,7 +144,9 @@ export function Paywall({
     }
   };
 
-  const cta = selected.trial ? 'Start 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
+  const cta = !selected
+    ? 'Continue with Pondly Pro'
+    : selected.trial ? 'Start 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -141,7 +183,21 @@ export function Paywall({
         </View>
 
         <View style={{ gap: space.sm, marginTop: space.xs }}>
-          {plans.map((p) => {
+          {catalogState === 'loading' ? (
+            <View style={{ minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }} accessibilityLabel={PAYWALL_LOADING_COPY}>
+              <ActivityIndicator color={colors.blue} />
+              <Text style={{ ...type.subhead, color: colors.sub }}>{PAYWALL_LOADING_COPY}</Text>
+            </View>
+          ) : null}
+
+          {catalogState === 'unavailable' ? (
+            <View style={{ gap: space.sm, alignItems: 'center', paddingVertical: space.md }}>
+              <Text style={{ ...type.subhead, color: colors.sub, textAlign: 'center' }}>{PAYWALL_UNAVAILABLE_COPY}</Text>
+              <Button label="Retry" kind="soft" onPress={() => { setCatalogState('loading'); void refreshCatalog(); }} />
+            </View>
+          ) : null}
+
+          {catalogState === 'ready' ? plans.map((p) => {
             const isSelected = plan === p.id;
             return (
               <Pressable
@@ -167,19 +223,35 @@ export function Paywall({
                 )}
               </Pressable>
             );
-          })}
+          }) : null}
         </View>
       </ScrollView>
 
       <View style={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.sm, gap: 10 }}>
-        <Button label={cta} block onPress={checkout} disabled={busy} loading={busy} />
-        <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
-          {selected.trial
-            ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
-            : selected.id === 'lifetime'
-              ? 'One-time purchase. Pondly Pro stays unlocked on this Apple ID.'
-              : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
-        </Text>
+        {catalogState === 'unavailable' ? (
+          <Button label="Retry" block onPress={() => { setCatalogState('loading'); void refreshCatalog(); }} />
+        ) : (
+          <Button
+            label={cta}
+            block
+            onPress={checkout}
+            disabled={busy || catalogState !== 'ready'}
+            loading={busy || catalogState === 'loading'}
+          />
+        )}
+        {catalogState === 'ready' && selected ? (
+          <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
+            {selected.trial
+              ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
+              : selected.id === 'lifetime'
+                ? 'One-time purchase. Pondly Pro stays unlocked on this Apple ID.'
+                : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}
+          </Text>
+        ) : (
+          <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
+            Prices load from the App Store for your country or region.
+          </Text>
+        )}
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="button" onPress={doRestore} style={{ ...type.caption, fontWeight: '600', color: colors.blue }}>Restore</Text>
           <Text style={{ ...type.caption, color: colors.sub }}>·</Text>

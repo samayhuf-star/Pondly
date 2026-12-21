@@ -12,27 +12,31 @@ import {
   __resetCatalogForTests,
   __setCatalogForTests,
   applyFetchedProducts,
+  getLivePaywallPlans,
   getPaywallPlansSync,
   hasLiveProducts,
   subscribeCatalog,
 } from './productCatalog';
-import { PRODUCT_IDS } from './products';
+import { PAYWALL_PLANS, PRODUCT_IDS } from './products';
 
-describe('product catalog / instant paywall prices', () => {
+const HARDCODED_USD = ['$2.99', '$5.99', '$29.99', '$39.99', '$2.50'];
+
+describe('product catalog / paywall prices', () => {
   beforeEach(() => {
     __resetCatalogForTests();
   });
 
-  it('renders all four plans synchronously from hard-coded USD fallback', () => {
+  it('does not expose hardcoded USD prices before StoreKit returns products', () => {
     const plans = getPaywallPlansSync();
     expect(plans.map((p) => p.id)).toEqual(['weekly', 'monthly', 'annual', 'lifetime']);
-    expect(plans.find((p) => p.id === 'weekly')?.price).toBe('$2.99 / week');
-    expect(plans.find((p) => p.id === 'monthly')?.price).toBe('$5.99 / month');
-    expect(plans.find((p) => p.id === 'annual')?.price).toBe('$29.99 / year');
-    expect(plans.find((p) => p.id === 'annual')?.trial).toBe(true);
-    expect(plans.find((p) => p.id === 'lifetime')?.price).toBe('$39.99');
+    expect(plans.every((p) => p.price === '')).toBe(true);
     expect(plans.every((p) => p.fromStore === false)).toBe(true);
+    expect(getLivePaywallPlans()).toEqual([]);
     expect(hasLiveProducts()).toBe(false);
+    const serialized = JSON.stringify({ plans, PAYWALL_PLANS });
+    for (const usd of HARDCODED_USD) {
+      expect(serialized).not.toContain(usd);
+    }
   });
 
   it('reads cached store prices synchronously without awaiting a fetch', () => {
@@ -70,6 +74,7 @@ describe('product catalog / instant paywall prices', () => {
     expect(plans.find((p) => p.id === 'lifetime')?.price).toBe('€39,99');
     expect(plans.every((p) => p.fromStore)).toBe(true);
     expect(hasLiveProducts()).toBe(true);
+    expect(getLivePaywallPlans()).toHaveLength(4);
   });
 
   it('swaps prices in place when the store fetch resolves', () => {
@@ -92,21 +97,22 @@ describe('product catalog / instant paywall prices', () => {
       { id: PRODUCT_IDS.lifetime, displayPrice: '$39.99', currency: 'USD' },
     ]);
 
-    expect(seen[0]).toEqual(['$2.99 / week', '$5.99 / month', '$29.99 / year', '$39.99']);
+    expect(seen[0]).toEqual(['', '', '', '']);
     expect(seen.at(-1)).toEqual(['$2.99 / week', '$5.99 / month', '$29.99 / year', '$39.99']);
     expect(getPaywallPlansSync().find((p) => p.id === 'annual')?.fromStore).toBe(true);
     expect(getPaywallPlansSync().find((p) => p.id === 'annual')?.trial).toBe(true);
     unsub();
   });
 
-  it('keeps fallback prices for skus the fetch missed', () => {
+  it('leaves missing skus without a price instead of filling USD fallbacks', () => {
     applyFetchedProducts([
       { id: PRODUCT_IDS.annual, displayPrice: '£24.99', currency: 'GBP', introductoryPricePaymentModeIOS: 'free-trial' },
     ]);
     const plans = getPaywallPlansSync();
     expect(plans.find((p) => p.id === 'annual')?.price).toBe('£24.99 / year');
     expect(plans.find((p) => p.id === 'annual')?.fromStore).toBe(true);
-    expect(plans.find((p) => p.id === 'weekly')?.price).toBe('$2.99 / week');
+    expect(plans.find((p) => p.id === 'weekly')?.price).toBe('');
     expect(plans.find((p) => p.id === 'weekly')?.fromStore).toBe(false);
+    expect(getLivePaywallPlans().map((p) => p.id)).toEqual(['annual']);
   });
 });

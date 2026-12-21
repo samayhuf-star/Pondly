@@ -4,6 +4,7 @@ import type { ProductId } from './products';
 export type { PlanState };
 export { PRODUCT_IDS } from './products';
 export {
+  getLivePaywallPlans,
   getPaywallPlansSync,
   hasLiveProducts,
   hydrateProductCatalog,

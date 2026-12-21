@@ -1,17 +1,5 @@
 import { Linking, Platform } from 'react-native';
-import {
-  ErrorCode,
-  finishTransaction,
-  getAvailablePurchases,
-  initConnection,
-  isUserCancelledError,
-  purchaseErrorListener,
-  purchaseUpdatedListener,
-  requestPurchase,
-  restorePurchases,
-  showManageSubscriptionsIOS,
-  type Purchase,
-} from 'expo-iap';
+import type { Purchase } from 'expo-iap';
 import { hasProEntitlement, planStateFromPurchases, type PlanState } from './entitlement';
 import { ALL_PRO_SKUS, PRODUCT_IDS, SUBSCRIPTION_SKUS, type ProductId } from './products';
 import {
@@ -24,16 +12,32 @@ import { track } from './analytics';
 export type { PlanState };
 export { PRODUCT_IDS };
 export {
+  getLivePaywallPlans,
   getPaywallPlansSync,
   hasLiveProducts,
   hydrateProductCatalog,
   subscribeCatalog,
 } from './productCatalog';
 
+type IapModule = typeof import('expo-iap');
+
 let started = false;
 let connectionReady: Promise<boolean> | null = null;
 let proCache = false;
 const listeners = new Set<(pro: boolean) => void>();
+let iapModule: IapModule | null | undefined;
+
+/** Load StoreKit bindings only when needed so a missing native module cannot abort launch. */
+function loadIap(): IapModule | null {
+  if (iapModule !== undefined) return iapModule;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    iapModule = require('expo-iap') as IapModule;
+  } catch {
+    iapModule = null;
+  }
+  return iapModule;
+}
 
 function notify(pro: boolean) {
   proCache = pro;
@@ -50,8 +54,10 @@ function toEntitlement(p: Purchase) {
 
 async function refreshEntitlement(): Promise<boolean> {
   if (!started) return false;
+  const iap = loadIap();
+  if (!iap) return proCache;
   try {
-    const purchases = await getAvailablePurchases();
+    const purchases = await iap.getAvailablePurchases();
     const pro = hasProEntitlement(purchases.map(toEntitlement));
     notify(pro);
     return pro;
@@ -63,24 +69,28 @@ async function refreshEntitlement(): Promise<boolean> {
 async function grantAndFinish(purchase: Purchase): Promise<boolean> {
   const pro = ALL_PRO_SKUS.includes(purchase.productId as ProductId);
   if (!pro) return false;
-  try {
-    await finishTransaction({ purchase, isConsumable: false });
-  } catch {
-    // Already finished is fine.
+  const iap = loadIap();
+  if (iap) {
+    try {
+      await iap.finishTransaction({ purchase, isConsumable: false });
+    } catch {
+      // Already finished is fine.
+    }
   }
   notify(true);
   return true;
 }
 
 async function fetchAndCacheProducts(): Promise<void> {
+  const iap = loadIap();
+  if (!iap) return;
   try {
-    const { fetchProducts } = await import('expo-iap');
-    const subs = await fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
-    const lifetime = await fetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
+    const subs = await iap.fetchProducts({ skus: [...SUBSCRIPTION_SKUS], type: 'subs' });
+    const lifetime = await iap.fetchProducts({ skus: [PRODUCT_IDS.lifetime], type: 'in-app' });
     const rows = [...(subs ?? []), ...(lifetime ?? [])];
     if (rows.length) applyFetchedProducts(rows);
   } catch {
-    // Products may be unavailable until App Store Connect is wired.
+    // Products may be unavailable until the store catalog is reachable.
   }
 }
 
@@ -90,22 +100,30 @@ async function fetchAndCacheProducts(): Promise<void> {
  */
 export function initPurchases(): void {
   if (started || Platform.OS === 'web') return;
+  const iap = loadIap();
+  if (!iap) return;
   started = true;
-  purchaseUpdatedListener((purchase) => {
-    void grantAndFinish(purchase).then((ok) => {
-      if (ok) void track('purchase_completed', { product_id: purchase.productId });
+  try {
+    iap.purchaseUpdatedListener((purchase) => {
+      void grantAndFinish(purchase).then((ok) => {
+        if (ok) void track('purchase_completed', { product_id: purchase.productId });
+      });
     });
-  });
-  purchaseErrorListener((error) => {
-    if (!isUserCancelledError(error) && error.code !== ErrorCode.UserCancelled) {
-      if (__DEV__) console.warn('Pondly IAP error', error.code, error.message);
-    }
-  });
+    iap.purchaseErrorListener((error) => {
+      if (!iap.isUserCancelledError(error) && error.code !== iap.ErrorCode.UserCancelled) {
+        if (__DEV__) console.warn('Pondly IAP error', error.code, error.message);
+      }
+    });
+  } catch (e) {
+    started = false;
+    if (__DEV__) console.warn('Pondly: store listeners failed', e);
+    return;
+  }
   connectionReady = (async () => {
     try {
       // Restore last known localized prices before talking to the store.
       await hydrateProductCatalog();
-      await initConnection();
+      await iap.initConnection();
       await fetchAndCacheProducts();
       await refreshEntitlement();
       return true;
@@ -126,11 +144,14 @@ export function onProChange(cb: (pro: boolean) => void): () => void {
 /** Opens Apple’s subscription management sheet (or the subscriptions URL as fallback). */
 export async function openCustomerCenter(): Promise<void> {
   if (Platform.OS === 'ios') {
-    try {
-      await showManageSubscriptionsIOS();
-      return;
-    } catch {
-      // fall through
+    const iap = loadIap();
+    if (iap) {
+      try {
+        await iap.showManageSubscriptionsIOS();
+        return;
+      } catch {
+        // fall through
+      }
     }
   }
   try {
@@ -167,6 +188,8 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
     if (!ok && !started) return 'unavailable';
   }
   if (!started) return 'unavailable';
+  const iap = loadIap();
+  if (!iap) return 'unavailable';
   // Retry catalog fetch on Continue when store prices never landed.
   if (!hasLiveProducts()) {
     await prefetchProducts();
@@ -181,7 +204,7 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
       errorSub.remove();
       resolve(result);
     };
-    const updateSub = purchaseUpdatedListener((purchase) => {
+    const updateSub = iap.purchaseUpdatedListener((purchase) => {
       if (purchase.productId !== sku && !ALL_PRO_SKUS.includes(purchase.productId as ProductId)) return;
       void grantAndFinish(purchase).then((ok) => {
         if (ok) {
@@ -190,18 +213,18 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
         }
       });
     });
-    const errorSub = purchaseErrorListener((error) => {
-      if (isUserCancelledError(error) || error.code === ErrorCode.UserCancelled) finish('cancelled');
+    const errorSub = iap.purchaseErrorListener((error) => {
+      if (iap.isUserCancelledError(error) || error.code === iap.ErrorCode.UserCancelled) finish('cancelled');
       else finish('unavailable');
     });
-    void requestPurchase({
+    void iap.requestPurchase({
       request: {
         apple: { sku },
         google: { skus: [sku] },
       },
       type: sku === PRODUCT_IDS.lifetime ? 'in-app' : 'subs',
     }).catch((error: unknown) => {
-      if (isUserCancelledError(error)) finish('cancelled');
+      if (iap.isUserCancelledError(error)) finish('cancelled');
       else finish('unavailable');
     });
   });
@@ -209,8 +232,10 @@ export async function purchasePlan(sku: ProductId): Promise<'purchased' | 'cance
 
 export async function restore(): Promise<boolean> {
   if (!started) return false;
+  const iap = loadIap();
+  if (!iap) return false;
   try {
-    await restorePurchases();
+    await iap.restorePurchases();
     const ok = await refreshEntitlement();
     if (ok) void track('purchase_restored', {});
     return ok;
@@ -221,8 +246,10 @@ export async function restore(): Promise<boolean> {
 
 export async function planState(): Promise<PlanState> {
   if (!started) return { pro: false, payingRecurring: false, lifetime: false };
+  const iap = loadIap();
+  if (!iap) return { pro: proCache, payingRecurring: false, lifetime: false };
   try {
-    const purchases = await getAvailablePurchases();
+    const purchases = await iap.getAvailablePurchases();
     return planStateFromPurchases(purchases.map(toEntitlement));
   } catch {
     return { pro: proCache, payingRecurring: false, lifetime: false };
@@ -235,8 +262,8 @@ export async function buyLifetime(): Promise<'purchased' | 'cancelled' | 'unavai
 
 /**
  * Prefetch product metadata into the module + AsyncStorage cache (best-effort).
- * Call after first render; never required for paywall first paint.
- * Safe to call again from Continue when the first fetch missed.
+ * Call after first render; never required for app launch.
+ * Safe to call again from Continue / Retry when the first fetch missed.
  */
 export async function prefetchProducts(): Promise<void> {
   if (Platform.OS === 'web') return;
@@ -248,4 +275,11 @@ export async function prefetchProducts(): Promise<void> {
   }
   if (!started) return;
   await fetchAndCacheProducts();
+}
+
+/** Test helper: drop the cached native module so a later require can be retried. */
+export function __resetPurchasesNativeForTests(): void {
+  iapModule = undefined;
+  started = false;
+  connectionReady = null;
 }
