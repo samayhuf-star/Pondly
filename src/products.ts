@@ -14,28 +14,26 @@ export const PRODUCT_IDS = {
 export type ProductId = (typeof PRODUCT_IDS)[keyof typeof PRODUCT_IDS];
 export type PaywallPlanId = 'weekly' | 'monthly' | 'annual' | 'lifetime';
 
-/** All four plans on the custom paywall. Annual is highlighted with the 7-day trial. */
+/** All four plans on the custom paywall. Display prices come only from StoreKit. */
 export const PAYWALL_PLANS: {
   id: PaywallPlanId;
   sku: ProductId;
   name: string;
-  price: string;
   detail: string;
   badge?: string;
   trial?: boolean;
 }[] = [
-  { id: 'weekly', sku: PRODUCT_IDS.weekly, name: 'Weekly', price: '$2.99 / week', detail: 'Flexible week to week' },
-  { id: 'monthly', sku: PRODUCT_IDS.monthly, name: 'Monthly', price: '$5.99 / month', detail: 'Cancel any time' },
+  { id: 'weekly', sku: PRODUCT_IDS.weekly, name: 'Weekly', detail: 'Flexible week to week' },
+  { id: 'monthly', sku: PRODUCT_IDS.monthly, name: 'Monthly', detail: 'Cancel any time' },
   {
     id: 'annual',
     sku: PRODUCT_IDS.annual,
     name: 'Annual',
-    price: '$29.99 / year',
-    detail: '7-day free trial · just $2.50 / mo',
+    detail: '7-day free trial',
     badge: 'Best value',
     trial: true,
   },
-  { id: 'lifetime', sku: PRODUCT_IDS.lifetime, name: 'Lifetime', price: '$39.99', detail: 'One purchase, yours forever' },
+  { id: 'lifetime', sku: PRODUCT_IDS.lifetime, name: 'Lifetime', detail: 'One purchase, yours forever' },
 ];
 
 export const SUBSCRIPTION_SKUS: ProductId[] = [PRODUCT_IDS.weekly, PRODUCT_IDS.monthly, PRODUCT_IDS.annual];
