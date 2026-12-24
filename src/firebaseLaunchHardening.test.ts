@@ -95,19 +95,12 @@ describe('Firebase SDK 58 launch hardening', () => {
     expect(again).toBe(result);
   });
 
-  it('declares static frameworks and installed RNFB pods in app.json', () => {
+  it('declares dynamic frameworks, required by React Native Firebase 27 SPM (static fails pod install)', () => {
     const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
     const buildProps = app.expo.plugins.find((entry: unknown) => Array.isArray(entry) && entry[0] === 'expo-build-properties');
-    expect(buildProps[1].ios.useFrameworks).toBe('static');
-
-    const installedPods: string[] = [];
-    if (pkg.dependencies['@react-native-firebase/app']) installedPods.push('RNFBApp');
-    if (pkg.dependencies['@react-native-firebase/analytics']) installedPods.push('RNFBAnalytics');
-    if (pkg.dependencies['@react-native-firebase/crashlytics']) installedPods.push('RNFBCrashlytics');
-    if (pkg.dependencies['@react-native-firebase/remote-config']) installedPods.push('RNFBRemoteConfig');
-
-    expect(buildProps[1].ios.forceStaticLinking).toEqual(installedPods);
+    expect(buildProps[1].ios.useFrameworks).toBe('dynamic');
+    expect(buildProps[1].ios.forceStaticLinking).toBeUndefined();
     expect(pkg.dependencies['@react-native-firebase/crashlytics']).toBeUndefined();
   });
 

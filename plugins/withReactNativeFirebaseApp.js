@@ -6,8 +6,8 @@
  * Expo SDK 58 starts React Native from SceneDelegate. Stock RNFB historically
  * skipped `FirebaseApp.configure()` when it could not find the old insertion
  * point. This plugin injects a guarded `FirebaseApp.configure(options:)` into
- * AppDelegate.swift and sets static-framework Podfile flags required when
- * `useFrameworks` is `static`.
+ * AppDelegate.swift and keeps dynamic framework linkage, which React Native Firebase 27 (SPM-only)
+ * requires; static linkage fails `pod install`.
  *
  * Loads plugin internals by filesystem path because package "exports" block
  * deep requires like `@react-native-firebase/app/plugin/build/ios`.
@@ -152,7 +152,6 @@ function withReactNativeFirebaseApp(config, props) {
     ios.withIosGoogleServicesFile,
     [ios.withIosDisableSPM, props],
     withGuardedFirebaseAppDelegate,
-    withStaticFrameworkPodfile,
   ];
 
   if (config.android?.googleServicesFile) {
