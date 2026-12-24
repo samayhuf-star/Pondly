@@ -11,7 +11,7 @@
     "ios": {
       "bundleIdentifier": "com.samay.pondly",
       "supportsTablet": false,
-      "buildNumber": "23",
+      "buildNumber": "24",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -133,7 +133,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Pondly uses your approximate location once a day to check today's weather and adapt your water goal."
+          "locationWhenInUsePermission": "Pondly uses your approximate location once a day to check today's weather and adapt your water goal.",
+          "motionUsagePermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
         }
       ],
       [
