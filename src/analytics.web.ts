@@ -14,7 +14,10 @@ export type AnalyticsEvent =
   | 'paywall_shown'
   | 'purchase_started'
   | 'purchase_completed'
-  | 'purchase_restored';
+  | 'purchase_restored'
+  | 'drink_logged'
+  | 'drink_type_selected'
+  | 'weekly_insights_viewed';
 
 export function initAnalytics(): void {}
 export function onboardingStepEvent(stepIndex0: number): AnalyticsEvent {

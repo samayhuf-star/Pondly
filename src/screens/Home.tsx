@@ -12,6 +12,8 @@ import { Icon } from '../ui/Icon';
 import { Celebration } from '../ui/Celebration';
 import { cardShadow, fonts, space, type, useTheme } from '../ui/theme';
 import { SKINS, totalMl } from '../logic/hydration';
+import { DRINKS, DEFAULT_DRINK, drinkById, effectiveMl, type DrinkId } from '../logic/drinks';
+import { track } from '../analytics';
 import { shouldCelebrateGoal } from '../logic/celebration';
 import { maybeShowGoalInterstitial } from '../ads';
 import { gearById } from '../logic/gear';
@@ -71,6 +73,7 @@ export function Home() {
   const [celebrating, setCelebrating] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [drink, setDrink] = useState<DrinkId>(DEFAULT_DRINK);
   const [now, setNow] = useState(() => new Date());
   const celebratedDay = useRef<string | null>(null);
   const entries = state.log[todayKey] ?? [];
@@ -108,7 +111,13 @@ export function Home() {
 
   const sip = (amount: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    addWater(amount);
+    addWater(amount, drink);
+  };
+
+  const pickDrink = (id: DrinkId) => {
+    Haptics.selectionAsync().catch(() => {});
+    setDrink(id);
+    void track('drink_type_selected', { drink: id });
   };
 
   const submitCustom = () => {
@@ -184,6 +193,24 @@ export function Home() {
           </Text>
         </Pressable>
 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" contentContainerStyle={{ gap: space.sm }}>
+          {DRINKS.map((d) => {
+            const selected = d.id === drink;
+            return (
+              <Pressable
+                key={d.id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${d.label}, counts ${Math.round(d.factor * 100)} percent`}
+                accessibilityState={{ selected }}
+                onPress={() => pickDrink(d.id)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: selected ? colors.blueSoft : colors.card, borderWidth: 1.5, borderColor: selected ? colors.blue : colors.line }}
+              >
+                <Text style={{ fontSize: 16 }}>{d.emoji}</Text>
+                <Text style={{ ...type.subhead, fontWeight: '600', color: selected ? colors.blue : colors.ink }}>{d.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {AMOUNTS.map((amount) => (
             <Chip key={amount} amount={amount} onPress={() => sip(amount)} />
@@ -205,9 +232,12 @@ export function Home() {
           {recent.map((entry, index) => (
             <View key={`${entry.t}-${index}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderTopWidth: index === 0 ? 0 : 0.5, borderTopColor: colors.line }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.blueSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="drop" size={18} color={colors.blue} />
+                <Text style={{ fontSize: 18 }}>{drinkById(entry.drink).emoji}</Text>
               </View>
-              <Text style={{ ...type.body, color: colors.ink, flex: 1 }}>{`Water · ${entry.ml.toLocaleString()} ml`}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...type.body, color: colors.ink }}>{`${drinkById(entry.drink).label} · ${entry.ml.toLocaleString()} ml`}</Text>
+                {drinkById(entry.drink).factor < 1 && <Text style={{ ...type.caption, color: colors.sub }}>{`counts ${effectiveMl(entry.ml, entry.drink).toLocaleString()} ml`}</Text>}
+              </View>
               <Text style={{ ...type.subhead, color: colors.sub }}>{sipClock(entry.t)}</Text>
             </View>
           ))}
@@ -250,6 +280,7 @@ export function Home() {
           <Pressable onPress={() => {}}>
             <Card style={{ gap: space.md, padding: space.lg }}>
               <Text style={{ ...type.title2, color: colors.ink }}>Custom amount</Text>
+              <Text style={{ ...type.subhead, color: colors.sub }}>{`${drinkById(drink).emoji} ${drinkById(drink).label}`}</Text>
               <TextInput
                 accessibilityLabel="Custom milliliters"
                 keyboardType="number-pad"

@@ -16,7 +16,10 @@ export type AnalyticsEvent =
   | 'paywall_shown'
   | 'purchase_started'
   | 'purchase_completed'
-  | 'purchase_restored';
+  | 'purchase_restored'
+  | 'drink_logged'
+  | 'drink_type_selected'
+  | 'weekly_insights_viewed';
 
 type Params = Record<string, string | number | boolean | undefined>;
 

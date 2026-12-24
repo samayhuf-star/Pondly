@@ -1,3 +1,4 @@
+import { effectiveMl } from './drinks';
 import { Log, dayKey } from './hydration';
 
 /** Friendly copy only. These are hydration reminders, not health or AI claims. */
@@ -65,7 +66,7 @@ export function patternNudges(input: {
   for (const key of days) {
     for (const entry of input.log[key] ?? []) {
       const hour = new Date(entry.t).getHours();
-      sumByHour.set(hour, (sumByHour.get(hour) ?? 0) + entry.ml);
+      sumByHour.set(hour, (sumByHour.get(hour) ?? 0) + effectiveMl(entry.ml, entry.drink));
     }
   }
   const avg = (hour: number) => (sumByHour.get(hour) ?? 0) / days.length;

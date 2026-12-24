@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Activity, Log, Profile, LEGACY_SKIN_IDS, SKINS, baseGoalMl, currentStreak, dayKey, lifetimeMl, totalMl, unlockedSkins } from './logic/hydration';
+import { DEFAULT_DRINK, type DrinkId, effectiveMl, isDrinkId } from './logic/drinks';
+import { track } from './analytics';
 import { Vitality, computeVitality } from './logic/vitality';
 import { LevelInfo, levelFor, totalXp } from './logic/progress';
 import { ChestResult, rollChest } from './logic/gear';
@@ -67,12 +69,23 @@ interface Ctx {
   chestReady: boolean;
   claimChest: () => ChestResult | null;
   update: (patch: Partial<State>) => void;
-  addWater: (ml: number) => void;
+  addWater: (ml: number, drink?: DrinkId) => void;
   undoLast: () => void;
   setTodayGoal: (ml: number) => void;
   reset: () => void;
 }
 
+
+/** Old logs have no drink type: every entry without a valid one becomes water. */
+export function migrateLog(rawLog: unknown): Log {
+  if (!rawLog || typeof rawLog !== 'object') return {};
+  const out: Log = {};
+  for (const [k, v] of Object.entries(rawLog as Record<string, unknown>)) {
+    if (!Array.isArray(v)) continue;
+    out[k] = v.map((e) => ({ ...e, drink: isDrinkId(e?.drink) ? e.drink : DEFAULT_DRINK }));
+  }
+  return out;
+}
 
 function sanitizeState(raw: Partial<State>): State {
   const merged: State = { ...initial, ...raw };
@@ -82,7 +95,7 @@ function sanitizeState(raw: Partial<State>): State {
   if (typeof profile.wakeHour !== 'number') profile.wakeHour = initial.profile.wakeHour;
   if (typeof profile.sleepHour !== 'number') profile.sleepHour = initial.profile.sleepHour;
   merged.profile = profile;
-  merged.log = raw.log && typeof raw.log === 'object' ? raw.log : {};
+  merged.log = migrateLog(raw.log);
   merged.goals = raw.goals && typeof raw.goals === 'object' ? raw.goals : {};
   merged.chestsClaimed = Array.isArray(raw.chestsClaimed) ? raw.chestsClaimed : [];
   merged.ownedGear = Array.isArray(raw.ownedGear) ? raw.ownedGear : [];
@@ -164,17 +177,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const xp = useMemo(() => totalXp(state.log, state.goals, baseGoal, state.bonusXp), [state.log, state.goals, baseGoal, state.bonusXp]);
   const level = useMemo(() => levelFor(xp), [xp]);
-  const todayMl = (state.log[todayKey] ?? []).reduce((a, e) => a + e.ml, 0);
+  const todayMl = totalMl(state.log[todayKey]);
   const chestReady = todayMl >= goalToday && !state.chestsClaimed.includes(todayKey);
 
   const update = useCallback((patch: Partial<State>) => setState((s) => ({ ...s, ...patch })), []);
-  const addWater = useCallback((ml: number) => {
+  const addWater = useCallback((ml: number, drink: DrinkId = DEFAULT_DRINK) => {
     const now = new Date();
     // Health sync is optional; never let a missing native module abort the sip.
-    void writeWaterMl({ ml, start: now, end: now }).catch(() => {});
+    void writeWaterMl({ ml: effectiveMl(ml, drink), start: now, end: now }).catch(() => {});
+    void track('drink_logged', { drink, ml });
     setState((s) => {
       const k = todayRef.current;
-      const entries = [...(s.log[k] ?? []), { t: now.getTime(), ml }];
+      const entries = [...(s.log[k] ?? []), { t: now.getTime(), ml, drink }];
       const log = { ...s.log, [k]: entries };
       const st = currentStreak(log, s.goals, baseGoalMl(s.profile), new Date(`${k}T12:00:00`));
       return { ...s, log, bestStreak: Math.max(s.bestStreak, st) };
@@ -191,7 +205,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const claimChest = useCallback((): ChestResult | null => {
     const k = todayRef.current;
     const st = stateRef.current;
-    const ml = (st.log[k] ?? []).reduce((a, e) => a + e.ml, 0);
+    const ml = totalMl(st.log[k]);
     if (st.chestsClaimed.includes(k) || ml < (st.goals[k] ?? baseGoalMl(st.profile))) return null;
     const streakNow = currentStreak(st.log, st.goals, baseGoalMl(st.profile), new Date(`${k}T12:00:00`));
     const result = rollChest(streakNow, st.ownedGear);
