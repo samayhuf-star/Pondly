@@ -1,11 +1,10 @@
 /**
  * StoreKit product catalog for the paywall.
  *
- * Module-level cache + AsyncStorage so the paywall can render plans/prices on
- * the first frame. Live StoreKit/Play prices swap in when the fetch completes.
+ * Module-level cache + AsyncStorage so previously fetched StoreKit prices can
+ * paint immediately. Hardcoded USD fallbacks are never shown.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 import {
   ALL_PRO_SKUS,
   PAYWALL_PLANS,
@@ -75,25 +74,23 @@ function formatPrice(id: PaywallPlanId, localizedPrice: string): string {
   return `${localizedPrice}${periodSuffix(id)}`;
 }
 
-/** Android: the 7-day trial only exists when the Play offer really has one, so never promise it from the fallback. */
-const ANDROID = Platform.OS === 'android';
-
 function fallbackDetail(id: PaywallPlanId, trial: boolean): string {
   const base = PAYWALL_PLANS.find((p) => p.id === id);
   if (!base) return '';
-  if (id === 'annual' && !trial) return 'Best value · just $2.50 / mo';
+  if (id === 'annual' && trial) return base.detail;
   return base.detail;
 }
 
 /**
  * Plans for the paywall UI — always synchronous.
- * Uses module cache when present; otherwise hard-coded USD fallbacks.
+ * Prices are included only when StoreKit (or a persisted StoreKit fetch) supplied them.
+ * Missing store prices stay empty so the UI can show loading / retry instead of USD fallbacks.
  */
 export function getPaywallPlansSync(): PaywallPlanView[] {
   return PAYWALL_PLANS.map((plan) => {
     const cached = moduleCache[plan.sku];
     if (cached?.localizedPrice) {
-      const trial = plan.id === 'annual' ? (cached.hasIntroOffer || (!!plan.trial && !ANDROID)) : !!plan.trial;
+      const trial = plan.id === 'annual' ? cached.hasIntroOffer : false;
       return {
         id: plan.id,
         sku: plan.sku,
@@ -109,13 +106,18 @@ export function getPaywallPlansSync(): PaywallPlanView[] {
       id: plan.id,
       sku: plan.sku,
       name: plan.name,
-      price: plan.price,
-      detail: ANDROID && plan.trial ? fallbackDetail(plan.id, false) : plan.detail,
+      price: '',
+      detail: plan.detail,
       badge: plan.badge,
-      trial: ANDROID ? false : plan.trial,
+      trial: false,
       fromStore: false,
     };
   });
+}
+
+/** Plans that have a live or previously fetched StoreKit price. */
+export function getLivePaywallPlans(): PaywallPlanView[] {
+  return getPaywallPlansSync().filter((plan) => plan.fromStore && plan.price.length > 0);
 }
 
 /** Merge StoreKit/Play product rows into the module cache (and persist). */
@@ -136,7 +138,7 @@ export function applyFetchedProducts(
     if (!ALL_PRO_SKUS.includes(id)) continue;
     const localizedPrice = (raw.displayPrice ?? '').trim();
     if (!localizedPrice) continue;
-    const currency = (raw.currency ?? 'USD').trim() || 'USD';
+    const currency = (raw.currency ?? '').trim();
     const introFromOffers = (raw.subscriptionOffers ?? []).some(
       (o) => o?.type === 'introductory',
     );

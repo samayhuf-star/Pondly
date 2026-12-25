@@ -72,8 +72,8 @@ function Root() {
   };
 
   useEffect(() => {
-    // Product catalog hydrate + StoreKit prefetch are fire-and-forget so the
-    // paywall can paint from cache/fallback on the first frame.
+    // Product catalog hydrate + StoreKit prefetch are fire-and-forget.
+    // The paywall shows a loading/retry state until live prices arrive.
     void hydrateProductCatalog();
     try { initAnalytics(); } catch { /* optional */ }
     try { initPurchases(); } catch { /* purchases optional in this build */ }
