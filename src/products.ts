@@ -29,7 +29,7 @@ export const PAYWALL_PLANS: {
     id: 'annual',
     sku: PRODUCT_IDS.annual,
     name: 'Annual',
-    detail: '7-day free trial',
+    detail: '7-day free trial (Annual only)',
     badge: 'Best value',
     trial: true,
   },

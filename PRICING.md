@@ -15,5 +15,8 @@ Plans (StoreKit via expo-iap — no RevenueCat). Annual includes a 7-day free tr
 
 ## Store setup (native StoreKit via expo-iap — no RevenueCat)
 
-- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer on annual (and monthly if configured); lifetime as a non-consumable.
+- App Store Connect: auto-renewing subscriptions (one subscription group) for weekly, monthly, annual with a 7-day free-trial introductory offer on annual ONLY (never weekly, monthly or lifetime); lifetime as a non-consumable.
 - Entitlement is checked on launch with `getAvailablePurchases()` against the product ids above.
+
+- Unused duplicate: `pondly_pro_yearly` exists in App Store Connect (also $29.99/year with a 7-day free trial) but is **not** used by the app. The app sells annual as `pondly_pro_annual`.
+- App Store Connect weekly localization (en-US) currently reads "Full Pondly Pro. 7 days free, then weekly." — incorrect; the 7-day free trial is on Annual only.

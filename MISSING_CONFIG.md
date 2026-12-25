@@ -7,11 +7,11 @@ Native StoreKit / OneSignal / Firebase are wired in code. These files and consol
 | Plan | Price | Product ID |
 |---|---|---|
 | Annual (paywall, 7-day trial) | $29.99 / year | `pondly_pro_annual` |
-| Monthly (paywall, 7-day trial) | $5.99 / month | `pondly_pro_monthly` |
+| Monthly (paywall, no trial) | $5.99 / month | `pondly_pro_monthly` |
 | Weekly (entitlement only) | $2.99 / week | `pondly_pro_weekly` |
 | Lifetime (Settings upsell) | $39.99 | `pondly_pro_lifetime` |
 
-Create them in one subscription group (lifetime as a non-consumable). Attach a **7-day free trial** introductory offer to annual and monthly.
+Create them in one subscription group (lifetime as a non-consumable). Attach a **7-day free trial** introductory offer to annual ONLY (never weekly, monthly or lifetime).
 
 ## Firebase Analytics
 

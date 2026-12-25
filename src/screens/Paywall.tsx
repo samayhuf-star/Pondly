@@ -146,7 +146,7 @@ export function Paywall({
 
   const cta = !selected
     ? 'Continue with Pondly Pro'
-    : selected.trial ? 'Start 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
+    : selected.trial ? 'Start Annual 7-day free trial' : selected.id === 'lifetime' ? 'Unlock lifetime' : 'Continue with Pondly Pro';
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -204,7 +204,7 @@ export function Paywall({
                 key={p.id}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${p.name}, ${p.price}${p.trial ? ', 7-day free trial' : ''}${p.badge ? `, ${p.badge}` : ''}`}
+                accessibilityLabel={`${p.name}, ${p.price}${p.trial ? ', 7-day free trial on the Annual plan' : ''}${p.badge ? `, ${p.badge}` : ''}`}
                 onPress={() => setPlan(p.id)}
                 style={[{ minHeight: 64, borderRadius: 20, backgroundColor: colors.card, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: isSelected ? colors.blue : colors.line }, cardShadow(colors)]}
               >
@@ -242,7 +242,7 @@ export function Paywall({
         {catalogState === 'ready' && selected ? (
           <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>
             {selected.trial
-              ? `Free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
+              ? `Annual plan: free for 7 days, then ${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`
               : selected.id === 'lifetime'
                 ? 'One-time purchase. Pondly Pro stays unlocked on this Apple ID.'
                 : `${selected.price}. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Apple ID settings.`}

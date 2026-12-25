@@ -77,7 +77,7 @@ function formatPrice(id: PaywallPlanId, localizedPrice: string): string {
 function fallbackDetail(id: PaywallPlanId, trial: boolean): string {
   const base = PAYWALL_PLANS.find((p) => p.id === id);
   if (!base) return '';
-  if (id === 'annual' && trial) return base.detail;
+  if (id === 'annual' && !trial) return 'Billed once a year';
   return base.detail;
 }
 
@@ -107,7 +107,7 @@ export function getPaywallPlansSync(): PaywallPlanView[] {
       sku: plan.sku,
       name: plan.name,
       price: '',
-      detail: plan.detail,
+      detail: plan.id === 'annual' ? 'Billed once a year' : plan.detail,
       badge: plan.badge,
       trial: false,
       fromStore: false,

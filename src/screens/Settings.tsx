@@ -135,7 +135,7 @@ export function Settings({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro free for 7 days'}
+          accessibilityLabel={pro ? 'Pondly Pro is active' : 'Try Pondly Pro: 7-day free trial on the Annual plan'}
           disabled={pro}
           onPress={openPaywall}
           style={[{ borderRadius: 24, backgroundColor: colors.card, padding: space.md, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }, cardShadow(colors)]}
@@ -149,13 +149,13 @@ export function Settings({
               <Text style={{ ...type.headline, color: colors.ink }}>Pondly Pro</Text>
             </View>
             <Text style={{ ...type.subhead, color: colors.sub }}>{pro ? 'Active. Thank you for supporting Pip!' : 'Goals that follow weather and workouts.'}</Text>
-            {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Try 7 days free</Text>}
+            {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>Annual plan: 7-day free trial</Text>}
           </View>
           {!pro && <Icon name="chevron" size={18} color={colors.sub} />}
         </Pressable>
 
         <Group title="Hydration" rows={hydration} />
-        <Group title="Purchases" rows={purchases} footer="Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />
+        <Group title="Purchases" rows={purchases} footer="Only the Annual plan includes a 7-day free trial. Weekly, Monthly and Lifetime have no free trial. Subscriptions renew automatically until you cancel in your Apple ID settings at least 24 hours before the period ends." />
         <Group title="About" rows={about} />
         <Group rows={data} />
 

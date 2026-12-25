@@ -149,7 +149,7 @@ export function Forecast({
             />
             <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600' }}>The forecast is free to preview. Applying it to your goal is a Pro feature — or unlock once with a short ad.</Text>
             <Text style={{ textAlign: 'center', color: colors.sub, fontWeight: '600', fontSize: 13, lineHeight: 18 }}>
-              Pondly Pro starts with a 7-day free trial, then renews automatically at the price shown until you cancel. See the{' '}
+              Only the Annual plan includes a 7-day free trial; Weekly, Monthly and Lifetime have no free trial. Subscriptions renew automatically at the price shown until you cancel. See the{' '}
               <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Use</Text>
               {' '}and{' '}
               <Text style={{ color: colors.blue, fontWeight: '800' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</Text>.
