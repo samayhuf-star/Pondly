@@ -31,6 +31,7 @@ export type PaywallPlacement =
   | 'forecast'
   | 'locked_pip'
   | 'streak_milestone'
+  | 'remove_ads'
   | 'other';
 
 type CatalogUiState = 'loading' | 'ready' | 'unavailable';

@@ -11,7 +11,7 @@ import { buyLifetime, openCustomerCenter, planState, restore } from '../purchase
 import type { PlanState } from '../entitlement';
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '../config';
 import { Paywall } from './Paywall';
-import { ANDROID_FREE_WITH_ADS, storeName } from '../androidFree';
+import { ANDROID_FREE_WITH_ADS, ANDROID_NO_PAYWALL, storeName } from '../androidFree';
 
 interface Row {
   icon: IconName;
@@ -138,7 +138,7 @@ export function Settings({
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.sm, paddingBottom: space.xl, gap: space.lg }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={{ ...type.largeTitle, color: colors.ink }}>Settings</Text>
 
-        <Pressable
+        {!ANDROID_NO_PAYWALL && <Pressable
           accessibilityRole="button"
           accessibilityLabel={pro ? 'Pondly Pro is active' : ANDROID_FREE_WITH_ADS ? 'Remove ads with Pondly Pro' : 'Try Pondly Pro free for 7 days'}
           disabled={pro}
@@ -157,17 +157,17 @@ export function Settings({
             {!pro && <Text style={{ ...type.subhead, fontWeight: '600', color: colors.blue }}>{ANDROID_FREE_WITH_ADS ? 'Remove ads' : 'Try 7 days free'}</Text>}
           </View>
           {!pro && <Icon name="chevron" size={18} color={colors.sub} />}
-        </Pressable>
+        </Pressable>}
 
         <Group title="Hydration" rows={hydration} />
-        <Group title="Purchases" rows={purchases} footer={ANDROID_FREE_WITH_ADS ? 'Pondly Pro removes all ads. Subscriptions renew automatically until you cancel in Google Play › Payments & subscriptions at least 24 hours before the period ends. Lifetime is a one-time purchase.' : 'Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends.'} />
+        {!ANDROID_NO_PAYWALL && <Group title="Purchases" rows={purchases} footer={ANDROID_FREE_WITH_ADS ? 'Pondly Pro removes all ads. Subscriptions renew automatically until you cancel in Google Play › Payments & subscriptions at least 24 hours before the period ends. Lifetime is a one-time purchase.' : 'Pondly Pro starts with a 7-day free trial, then renews automatically until you cancel in your Apple ID settings at least 24 hours before the period ends.'} />}
         <Group title="About" rows={about} />
         <Group rows={data} />
 
-        <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>Pondly 1.0.0</Text>
+        <Text style={{ ...type.caption, color: colors.sub, textAlign: 'center' }}>Pondly {ANDROID_NO_PAYWALL ? '1.1.0' : '1.0.0'}</Text>
       </ScrollView>
 
-      <Modal visible={paywallOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywallOpen(false)}>
+      <Modal visible={paywallOpen && !ANDROID_NO_PAYWALL} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPaywallOpen(false)}>
         <Paywall placement="settings" onClose={() => setPaywallOpen(false)} onPro={() => { onPro(); void planState().then(setPlan); }} />
       </Modal>
     </Screen>

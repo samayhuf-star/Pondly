@@ -29,7 +29,7 @@ import { useTheme } from './src/ui/theme';
 import { Icon, type IconName } from './src/ui/Icon';
 import { useFonts, Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { screenshotShot } from './src/screenshotMode';
-import { hasAllFeatures as computeHasAllFeatures, showRemoveAds } from './src/androidFree';
+import { ANDROID_NO_PAYWALL, hasAllFeatures as computeHasAllFeatures, showRemoveAds } from './src/androidFree';
 
 type Tab = 'today' | 'history' | 'pips' | 'settings';
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -54,7 +54,7 @@ function Root() {
   const [tab, setTab] = useState<Tab>(initialTabFromShot);
   const [forecastOpen, setForecastOpen] = useState(false);
   const [paywall, setPaywall] = useState<{ open: boolean; placement: PaywallPlacement }>(() => (
-    screenshotShot() === 'paywall' ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
+    screenshotShot() === 'paywall' && !ANDROID_NO_PAYWALL ? { open: true, placement: 'settings' } : { open: false, placement: 'other' }
   ));
   // pro = real store entitlement (App Store / Google Play). It drives ad gating: any Pro plan removes all ads.
   const [pro, setPro] = useState(false);
@@ -66,6 +66,7 @@ function Root() {
   const streakChecked = useRef(false);
 
   const openPaywall = (placement: PaywallPlacement) => {
+    if (ANDROID_NO_PAYWALL) return; // Android: free with ads, never show a paywall.
     if (pro) return;
     markPaywallPrompt();
     setPaywall({ open: true, placement });
@@ -107,6 +108,7 @@ function Root() {
 
   // Streak milestone paywall (once per milestone).
   useEffect(() => {
+    if (ANDROID_NO_PAYWALL) return; // Android: no streak milestone paywall.
     if (!ready || !state.onboarded || pro || streakChecked.current) return;
     streakChecked.current = true;
     void consumeStreakPaywall(streak).then((m) => {
@@ -192,7 +194,7 @@ function Root() {
         />
       </Modal>
       <Modal
-        visible={paywall.open}
+        visible={paywall.open && !ANDROID_NO_PAYWALL}
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={() => {

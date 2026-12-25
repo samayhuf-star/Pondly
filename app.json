@@ -231,7 +231,17 @@
     },
     "android": {
       "package": "com.samay.pondly",
-      "versionCode": 6
+      "versionCode": 7,
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "backgroundColor": "#FFF6F9",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "com.google.android.gms.permission.AD_ID"
+      ]
     }
   }
 }
