@@ -15,6 +15,7 @@ export async function enableReminders(wakeHour: number, sleepHour: number, goalM
   const perm = onesignalOk ? { granted: true } : await Notifications.requestPermissionsAsync();
   if (!perm.granted && !onesignalOk) return false;
   await scheduleReminders(wakeHour, sleepHour, goalMl, log);
+  // Android (push.android.ts) uses only reminders_on, and connects to OneSignal here.
   setPushTags({ reminders_on: 'true', wake_hour: String(wakeHour), sleep_hour: String(sleepHour) });
   return true;
 }
