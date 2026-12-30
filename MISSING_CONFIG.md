@@ -48,7 +48,7 @@ App id already in `eas.json` production env and `src/config.ts` fallback:
 
 `dbd4fd7c-d4ef-4bcb-83d1-9c54e70b4c8f`
 
-Confirm that app exists in the OneSignal dashboard for Pondly, with iOS push credentials (APNs) uploaded. Local hydration reminders (2–3/day) use Expo Notifications; OneSignal handles permission + user tags (`reminders_on`, `wake_hour`, `sleep_hour`).
+Confirm that app exists in the OneSignal dashboard for Pondly, with iOS push credentials (APNs) uploaded. Local hydration reminders (2–3/day) use Expo Notifications. On iPhone, OneSignal handles permission + user tags (`reminders_on`, `wake_hour`, `sleep_hour`, `reminder_count`). On Android, OneSignal starts only when reminders are on and notifications are allowed, and gets only `reminders_on`.
 
 ## RevenueCat
 
